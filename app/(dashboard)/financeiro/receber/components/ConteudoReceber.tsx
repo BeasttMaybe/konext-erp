@@ -416,21 +416,27 @@ export function ConteudoReceber({ contas }: ConteudoReceberProps) {
       <div className="grid grid-cols-1 gap-4 min-[1400px]:grid-cols-[1fr_340px] min-[1400px]:items-start">
         <div className="flex min-h-[460px] flex-col gap-3 rounded-kx-painel border border-kx-painel-borda bg-kx-painel p-4">
           <div className="flex flex-wrap items-center gap-2">
-            {PILULAS.map((pilula) => (
-              <button
-                key={pilula.chave}
-                type="button"
-                onClick={() => setPilulaAtiva(pilula.chave)}
-                aria-pressed={pilulaAtiva === pilula.chave}
-                className={`h-9 shrink-0 rounded-kx-pilula border px-4 text-sm font-bold transition-colors ${
-                  pilulaAtiva === pilula.chave
-                    ? "border-kx-primaria bg-kx-primaria text-primary-foreground"
-                    : "border-kx-painel-borda bg-kx-superficie text-kx-texto-2 hover:border-kx-destaque"
-                }`}
-              >
-                {pilula.rotulo}
-              </button>
-            ))}
+            {PILULAS.map((pilula) => {
+              const ativa = pilulaAtiva === pilula.chave;
+              return (
+                <button
+                  key={pilula.chave}
+                  type="button"
+                  onClick={() => setPilulaAtiva(pilula.chave)}
+                  aria-pressed={ativa}
+                  className={`h-9 shrink-0 rounded-kx-pilula px-4 text-sm font-bold transition-colors ${
+                    ativa ? "shadow-kx-cartao" : "border border-kx-painel-borda text-kx-texto-2 hover:text-kx-texto"
+                  }`}
+                  style={
+                    ativa
+                      ? { background: "var(--kx-grad-azul)", color: "rgba(255,255,255,0.96)" }
+                      : { background: "var(--kx-vidro)" }
+                  }
+                >
+                  {pilula.rotulo}
+                </button>
+              );
+            })}
             <span className="ml-auto hidden text-xs text-kx-legenda sm:inline">Clique em um título para dar baixa</span>
             {podeLancar && (
               <Button onClick={abrirNovaConta} size="sm" className="h-9 rounded-kx-botao">

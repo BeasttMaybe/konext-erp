@@ -521,9 +521,10 @@ export function ConteudoPagar({ parcelas }: ConteudoPagarProps) {
             type="button"
             onClick={() => setVista("PERIODO")}
             aria-pressed={vista === "PERIODO"}
-            className={`h-9 shrink-0 rounded-kx-pilula border px-4 text-sm font-bold transition-colors ${
-              vista === "PERIODO" ? "border-kx-primaria bg-kx-primaria text-primary-foreground" : "border-kx-painel-borda bg-kx-superficie text-kx-texto-2 hover:border-kx-destaque"
+            className={`h-9 shrink-0 rounded-kx-pilula px-4 text-sm font-bold transition-colors ${
+              vista === "PERIODO" ? "shadow-kx-cartao" : "border border-kx-painel-borda text-kx-texto-2 hover:text-kx-texto"
             }`}
+            style={vista === "PERIODO" ? { background: "var(--kx-grad-azul)", color: "rgba(255,255,255,0.96)" } : { background: "var(--kx-vidro)" }}
           >
             Contas do período
           </button>
@@ -531,9 +532,10 @@ export function ConteudoPagar({ parcelas }: ConteudoPagarProps) {
             type="button"
             onClick={() => setVista("RECORRENCIAS")}
             aria-pressed={vista === "RECORRENCIAS"}
-            className={`h-9 shrink-0 rounded-kx-pilula border px-4 text-sm font-bold transition-colors ${
-              vista === "RECORRENCIAS" ? "border-kx-primaria bg-kx-primaria text-primary-foreground" : "border-kx-painel-borda bg-kx-superficie text-kx-texto-2 hover:border-kx-destaque"
+            className={`h-9 shrink-0 rounded-kx-pilula px-4 text-sm font-bold transition-colors ${
+              vista === "RECORRENCIAS" ? "shadow-kx-cartao" : "border border-kx-painel-borda text-kx-texto-2 hover:text-kx-texto"
             }`}
+            style={vista === "RECORRENCIAS" ? { background: "var(--kx-grad-azul)", color: "rgba(255,255,255,0.96)" } : { background: "var(--kx-vidro)" }}
           >
             Recorrências
           </button>
@@ -585,21 +587,27 @@ export function ConteudoPagar({ parcelas }: ConteudoPagarProps) {
               </Select>
 
               <div className="flex flex-wrap items-center gap-1.5">
-                {SITUACOES_PAGAR.map((situacao) => (
-                  <button
-                    key={situacao.valor}
-                    type="button"
-                    onClick={() => setSituacaoAtiva(situacao.valor)}
-                    aria-pressed={situacaoAtiva === situacao.valor}
-                    className={`h-9 shrink-0 rounded-kx-pilula border px-3 text-sm font-semibold transition-colors ${
-                      situacaoAtiva === situacao.valor
-                        ? "border-kx-primaria bg-kx-primaria text-primary-foreground"
-                        : "border-kx-painel-borda bg-kx-superficie text-kx-texto-2 hover:border-kx-destaque"
-                    }`}
-                  >
-                    {situacao.rotulo}
-                  </button>
-                ))}
+                {SITUACOES_PAGAR.map((situacao) => {
+                  const ativa = situacaoAtiva === situacao.valor;
+                  return (
+                    <button
+                      key={situacao.valor}
+                      type="button"
+                      onClick={() => setSituacaoAtiva(situacao.valor)}
+                      aria-pressed={ativa}
+                      className={`h-9 shrink-0 rounded-kx-pilula px-3 text-sm font-semibold transition-colors ${
+                        ativa ? "shadow-kx-cartao" : "border border-kx-painel-borda text-kx-texto-2 hover:text-kx-texto"
+                      }`}
+                      style={
+                        ativa
+                          ? { background: "var(--kx-grad-azul)", color: "rgba(255,255,255,0.96)" }
+                          : { background: "var(--kx-vidro)" }
+                      }
+                    >
+                      {situacao.rotulo}
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
