@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { AlertTriangle, CalendarClock, CheckCircle2, Repeat } from "lucide-react";
+import { TrendingDown } from "lucide-react";
 import {
   garantirHorizonteDasDespesasFixas,
   listarParcelasPagarFiltradas,
@@ -7,7 +7,8 @@ import {
 } from "@/app/actions/financeiro-pagar";
 import { NavFinanceiro } from "@/components/financeiro/nav-financeiro";
 import { ConteudoPagar } from "./components/ConteudoPagar";
-import { CartaoIndicador } from "@/components/ui/cartao-indicador";
+import { CartaoHeroi } from "@/components/financeiro/bi/cartao-heroi";
+import { ResumoLateral } from "@/components/financeiro/bi/resumo-lateral";
 import { FiltroPeriodoPagina } from "@/components/ui/filtro-periodo-pagina";
 import { exigirContextoTenant } from "@/lib/tenant/exigir-contexto-tenant";
 import { temPermissao } from "@/lib/auth/permissoes";
@@ -74,15 +75,20 @@ export default async function FinanceiroPagarPage({ searchParams }: PageProps) {
 
       <NavFinanceiro />
 
-      <div className="grid shrink-0 grid-cols-2 gap-2 sm:grid-cols-[repeat(auto-fit,minmax(220px,1fr))] sm:gap-3">
-        <CartaoIndicador variante="erro" titulo="Atrasado" valor={formatarMoeda(resumo.totalAtrasado)} icone={<AlertTriangle />} />
-        <CartaoIndicador variante="alerta" titulo="Pendente" valor={formatarMoeda(resumo.totalPendente)} icone={<CalendarClock />} />
-        <CartaoIndicador variante="sucesso" titulo="Vence hoje" valor={formatarMoeda(resumo.venceHoje)} icone={<CheckCircle2 />} />
-        <CartaoIndicador
-          variante="primaria"
+      <div className="grid shrink-0 grid-cols-1 gap-3 lg:grid-cols-[1fr_2fr]">
+        <CartaoHeroi
+          gradiente="violeta"
           titulo="Total no período"
           valor={formatarMoeda(resumo.totalPeriodo)}
-          icone={<Repeat />}
+          descricao="Despesas a pagar no período filtrado"
+          icone={<TrendingDown />}
+        />
+        <ResumoLateral
+          itens={[
+            { rotulo: "Atrasado", nota: "vencidas e em aberto", valor: formatarMoeda(resumo.totalAtrasado), tom: "erro" },
+            { rotulo: "Pendente", nota: "a vencer no período", valor: formatarMoeda(resumo.totalPendente), tom: "alerta" },
+            { rotulo: "Vence hoje", nota: "para não atrasar", valor: formatarMoeda(resumo.venceHoje), tom: "alerta" },
+          ]}
         />
       </div>
 
