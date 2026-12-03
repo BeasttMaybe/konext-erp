@@ -139,6 +139,10 @@ model Configuracao {
   taxaCartaoCredito10xPercentual Decimal @default(0) @db.Decimal(7, 4)
   taxaCartaoCredito11xPercentual Decimal @default(0) @db.Decimal(7, 4)
   taxaCartaoCredito12xPercentual Decimal @default(0) @db.Decimal(7, 4)
+  /// Alíquota de imposto padrão da empresa, em pontos percentuais (ex.: 4.00
+  /// para o Simples Nacional da Konext). Alimenta o DRE e pode pré-preencher a
+  /// alíquota das vendas. Fase 2 do Financeiro.
+  aliquotaImpostoPadraoPercentual Decimal @default(0) @db.Decimal(7, 4)
   prazoPadraoBoletoDias     Int      @default(7)
   prazoPadraoCrediarioDias  Int      @default(30)
   maxParcelasCartaoCredito  Int      @default(12)
@@ -773,6 +777,27 @@ enum OrigemReceita {
 // ==========================================
 // MÓDULO: CONTAS A PAGAR
 // ==========================================
+/// Categoria de despesa cadastrável pelo dono (ex.: Aluguel, Peças, Energia,
+/// Marketing). Mesmo formato de [[CategoriaProduto]]: `nomeNormalizado` é a
+/// unicidade real, pra "Aluguel", "aluguel" e "ALUGUEL " não coexistirem. É o
+/// que dá base real ao "Despesa por categoria" e ao futuro DRE.
+model CategoriaDespesa {
+  id   String @id @default(uuid())
+  nome String
+
+  /// `nome` em minúsculas, sem acento e sem espaço duplicado.
+  nomeNormalizado String @unique
+
+  ativa Boolean @default(true)
+
+  despesas Despesa[]
+
+  criadoEm     DateTime @default(now()) @db.Timestamptz(3)
+  atualizadoEm DateTime @updatedAt @db.Timestamptz(3)
+
+  @@index([ativa])
+}
+
 model Despesa {
   id           String      @id @default(uuid())
   fornecedor   String
@@ -794,6 +819,11 @@ model Despesa {
   clienteId String?
   cliente   Cliente? @relation(fields: [clienteId], references: [id])
 
+  /** Categoria de despesa (opcional). Despesas antigas ficam sem categoria —
+   *  sem backfill; o dono classifica quando quiser. Ver Fase 2 do Financeiro. */
+  categoriaId String?
+  categoria   CategoriaDespesa? @relation(fields: [categoriaId], references: [id])
+
   /** Quem lancou a despesa — mesma regra de visibilidade de ContaReceber (Fase 1D-2). Nulo em despesas antigas, sem backfill. */
   criadoPorId String?
   criadoPor   Usuario? @relation("DespesaCriadaPor", fields: [criadoPorId], references: [id])
@@ -805,6 +835,7 @@ model Despesa {
 
   @@index([criadoPorId])
   @@index([clienteId])
+  @@index([categoriaId])
 }
 
 model ParcelaDespesa {

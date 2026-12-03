@@ -77,6 +77,10 @@ describe("leitura de dinheiro digitado mora num lugar só", () => {
     const PERCENTUAIS_CONHECIDOS = [
       "components/configuracoes/painel-pdv.tsx",
       "components/vendas/new-sales-order-wizard.tsx",
+      // Taxas de maquininha + alíquota de imposto (Fase 2 do Financeiro). São
+      // percentuais (ponto decimal), não dinheiro — CampoDinheiro formata R$ e
+      // não serve. Mesmo caso do painel-pdv, que edita as mesmas taxas.
+      "components/financeiro/config/form-config-financeira.tsx",
     ];
 
     const encontrados = procurar(String.raw`step="0\.01"|step=\{0\.01\}`).filter(

@@ -10,6 +10,7 @@ const ABAS_FINANCEIRO = [
   { href: "/financeiro/pagar", rotulo: "A pagar" },
   { href: "/financeiro/fluxo", rotulo: "Fluxo e relatórios" },
   { href: "/financeiro/notas-fiscais", rotulo: "Notas fiscais" },
+  { href: "/financeiro/configuracoes", rotulo: "Configurações" },
 ] as const;
 
 /**
