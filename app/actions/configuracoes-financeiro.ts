@@ -62,7 +62,7 @@ const CONFIG_FINANCEIRA_PADRAO: ConfiguracoesFinanceiras = {
 
 const percentual = (rotulo: string) =>
   z.coerce
-    .number({ invalid_type_error: `Informe ${rotulo} como número (ex.: 2.5).` })
+    .number()
     .min(0, `${rotulo} não pode ser negativa.`)
     .max(100, `${rotulo} deve estar entre 0 e 100.`);
 
