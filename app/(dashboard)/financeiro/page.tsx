@@ -1,6 +1,5 @@
 import Link from "next/link";
-import { ArrowDownRight, ArrowUpRight, Landmark, Scale } from "lucide-react";
-import { CartaoIndicador } from "@/components/ui/cartao-indicador";
+import { ArrowDownRight, ArrowUpRight, Coins, Percent, TrendingUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -9,7 +8,12 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { NavFinanceiro } from "@/components/financeiro/nav-financeiro";
-import { GraficoFluxoCaixa } from "@/components/financeiro/grafico-fluxo-caixa";
+import { CartaoHeroi } from "@/components/financeiro/bi/cartao-heroi";
+import { FaixaKpi } from "@/components/financeiro/bi/faixa-kpi";
+import { PainelBI } from "@/components/financeiro/bi/painel-bi";
+import { BarrasFluxo } from "@/components/financeiro/bi/barras-fluxo";
+import { BarrasHorizontais } from "@/components/financeiro/bi/barras-horizontais";
+import { RoscaComposicao } from "@/components/financeiro/bi/rosca-composicao";
 import { obterVisaoGeralFinanceiro } from "@/app/actions/financeiro-hub";
 import { exigirContextoTenant } from "@/lib/tenant/exigir-contexto-tenant";
 import { temPermissao } from "@/lib/auth/permissoes";
@@ -25,10 +29,11 @@ function formatarDiasAtraso(dias: number): string {
 }
 
 /**
- * Visão geral do Financeiro (Fase 3-2D, Parte 1) — referência:
- * docs/design/referencia-financeiro-visao-geral.html. Substitui o antigo
- * "Centro de Comando Financeiro" (só uma grade de atalhos) por indicadores
- * de verdade + a navegação única do módulo (ver NavFinanceiro).
+ * Visão geral do Financeiro — padrão BI (12/2026, aprovado no Claude Design).
+ * Mesma fonte de dados de sempre (`obterVisaoGeralFinanceiro`), casca nova:
+ * cards-herói com gradiente + sparkline, faixa de mini-KPIs, Entradas × Saídas,
+ * formas de recebimento, despesa por categoria e a lista "Precisa de atenção".
+ * A navegação (NavFinanceiro) mantém A Receber, A Pagar, Fluxo e Notas.
  */
 export default async function FinanceiroPage() {
   const contexto = await exigirContextoTenant();
@@ -38,10 +43,39 @@ export default async function FinanceiroPage() {
   }
 
   const dados = await obterVisaoGeralFinanceiro();
-  const totalAtencao = dados.precisaDeAtencao.length;
-  const maiorCategoria = [...dados.saidasPorCategoria].sort((a, b) => b.valor - a.valor);
-  const maiorForma = [...dados.entradasPorForma].sort((a, b) => b.valor - a.valor);
-  const maiorValorBarras = Math.max(1, ...maiorCategoria.map((c) => c.valor), ...maiorForma.map((f) => f.valor));
+  const { resultadoDoMes: resultado, receberEmAberto: receber, pagarEmAberto: pagar, saldoEmCaixa } = dados;
+
+  const serieEntradas = dados.fluxoSemanal.map((s) => s.entradas);
+  const serieResultado = dados.fluxoSemanal.map((s) => s.entradas - s.saidas);
+  const margem = resultado.entradas > 0 ? Math.round((resultado.resultado / resultado.entradas) * 100) : 0;
+
+  const totalSaidas = dados.saidasPorCategoria.reduce((soma, c) => soma + c.valor, 0);
+  const categoriasOrdenadas = [...dados.saidasPorCategoria].sort((a, b) => b.valor - a.valor);
+  const formasOrdenadas = [...dados.entradasPorForma]
+    .sort((a, b) => b.valor - a.valor)
+    .map((f) => ({ rotulo: f.nome, valor: f.valor, valorFormatado: formatarMoeda(f.valor) }));
+
+  const kpis = [
+    {
+      rotulo: "Saldo em caixa",
+      valor: formatarMoeda(saldoEmCaixa.valor),
+      nota: saldoEmCaixa.caixaAberto ? "Caixa da loja (aberto)" : "Nenhum caixa aberto",
+    },
+    {
+      rotulo: "A receber",
+      valor: formatarMoeda(receber.total),
+      nota: receber.atrasado > 0 ? `${formatarMoeda(receber.atrasado)} em atraso` : "Nada em atraso",
+      tom: receber.atrasado > 0 ? ("alerta" as const) : ("neutro" as const),
+    },
+    {
+      rotulo: "A pagar",
+      valor: formatarMoeda(pagar.total),
+      nota: pagar.atrasado > 0 ? `${formatarMoeda(pagar.atrasado)} em atraso` : "Nada em atraso",
+      tom: pagar.atrasado > 0 ? ("erro" as const) : ("neutro" as const),
+    },
+    { rotulo: "Entradas do mês", valor: formatarMoeda(resultado.entradas) },
+    { rotulo: "Saídas do mês", valor: formatarMoeda(resultado.saidas) },
+  ];
 
   return (
     <div className="flex w-full flex-col gap-4 bg-kx-fundo p-4 pb-8 sm:p-5 lg:p-6">
@@ -67,121 +101,70 @@ export default async function FinanceiroPage() {
 
       <NavFinanceiro />
 
-      {/* min-[1400px], nao xl (1280px): com 4 colunas a essa largura o valor
-          de "-R$ 1.993,48" nao cabe numa linha (transborda ~25px, medido) —
-          precisa de mais fôlego que o breakpoint padrão do Tailwind dá. */}
-      <div className="grid shrink-0 grid-cols-2 gap-2 sm:grid-cols-[repeat(auto-fit,minmax(220px,1fr))] sm:gap-3">
-        <CartaoIndicador
-          variante="primaria"
-          titulo="Saldo em caixa hoje"
-          valor={formatarMoeda(dados.saldoEmCaixa.valor)}
-          icone={<Landmark />}
-          descricao={dados.saldoEmCaixa.caixaAberto ? "Caixa da loja (sessão aberta)" : "Nenhum caixa aberto agora"}
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+        <CartaoHeroi
+          gradiente="azul"
+          titulo="Faturamento do mês"
+          valor={formatarMoeda(resultado.entradas)}
+          descricao="Entradas realizadas no mês"
+          serie={serieEntradas}
+          icone={<TrendingUp />}
         />
-        <CartaoIndicador
-          variante="sucesso"
-          titulo="A receber"
-          valor={formatarMoeda(dados.receberEmAberto.total)}
-          icone={<ArrowUpRight />}
-          descricao={
-            dados.receberEmAberto.atrasado > 0 ? (
-              <span className="text-kx-alerta">{formatarMoeda(dados.receberEmAberto.atrasado)} em atraso</span>
-            ) : (
-              "Nada em atraso"
-            )
-          }
-        />
-        <CartaoIndicador
-          variante="erro"
-          titulo="A pagar"
-          valor={formatarMoeda(dados.pagarEmAberto.total)}
-          icone={<ArrowDownRight />}
-          descricao={
-            dados.pagarEmAberto.atrasado > 0 ? (
-              <span className="text-kx-erro">{formatarMoeda(dados.pagarEmAberto.atrasado)} em atraso</span>
-            ) : (
-              "Nada em atraso"
-            )
-          }
-        />
-        <CartaoIndicador
-          variante={dados.resultadoDoMes.resultado >= 0 ? "sucesso" : "erro"}
+        <CartaoHeroi
+          gradiente="verde"
           titulo="Resultado do mês"
-          valor={formatarMoeda(dados.resultadoDoMes.resultado)}
-          icone={<Scale />}
-          descricao={`Entradas ${formatarMoeda(dados.resultadoDoMes.entradas)} · saídas ${formatarMoeda(dados.resultadoDoMes.saidas)}`}
+          valor={formatarMoeda(resultado.resultado)}
+          selo={`margem ${margem}%`}
+          descricao={`Entradas ${formatarMoeda(resultado.entradas)} · saídas ${formatarMoeda(resultado.saidas)}`}
+          serie={serieResultado}
+          icone={<Coins />}
+        />
+        <CartaoHeroi
+          gradiente="violeta"
+          titulo="Margem do mês"
+          valor={`${margem}%`}
+          descricao="Resultado ÷ entradas"
+          serie={serieResultado}
+          icone={<Percent />}
         />
       </div>
 
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1.7fr_1fr] xl:items-start">
-        <div className="flex flex-col gap-4 rounded-kx-painel border border-kx-painel-borda bg-kx-painel p-5">
-          <div className="flex items-center justify-between gap-3">
-            <div>
-              <p className="text-base font-bold text-kx-texto">Fluxo de caixa</p>
-              <p className="text-xs text-kx-legenda">Realizado até hoje e projeção pelos vencimentos, semana a semana</p>
-            </div>
-          </div>
+      <FaixaKpi itens={kpis} />
 
-          {/* Altura fixa, nao mais flex-1 preso a uma coluna de viewport: o
-              ResponsiveContainer do recharts (height="100%") precisa de um
-              pai com altura definida pra ter onde desenhar. */}
-          <div className="h-[280px]">
-            <GraficoFluxoCaixa semanas={dados.fluxoSemanal} />
-          </div>
+      <div className="grid grid-cols-1 gap-3 xl:grid-cols-[1.4fr_1fr]">
+        <PainelBI titulo="Entradas × saídas" legenda="semana a semana">
+          <BarrasFluxo semanas={dados.fluxoSemanal} />
+        </PainelBI>
+        <PainelBI titulo="Formas de recebimento" legenda="este mês">
+          <BarrasHorizontais itens={formasOrdenadas} cor="verde" vazio="Nenhuma venda este mês." />
+        </PainelBI>
+      </div>
 
-          <div className="grid grid-cols-1 gap-4 border-t border-kx-painel-borda pt-3 sm:grid-cols-2">
-            <div className="flex flex-col gap-2">
-              <p className="text-sm font-bold text-kx-texto">Saídas por categoria</p>
-              {maiorCategoria.length === 0 && <p className="text-xs text-kx-legenda">Nenhuma saída paga este mês.</p>}
-              {maiorCategoria.map((categoria) => (
-                <div key={categoria.nome} className="flex flex-col gap-1">
-                  <div className="flex justify-between text-xs">
-                    <span className="text-kx-texto-2">{categoria.nome}</span>
-                    <span className="font-semibold tabular-nums text-kx-texto">{formatarMoeda(categoria.valor)}</span>
-                  </div>
-                  <div className="h-1.5 rounded-full bg-kx-superficie">
-                    <div
-                      className="h-1.5 rounded-full bg-kx-erro"
-                      style={{ width: `${Math.max(4, (categoria.valor / maiorValorBarras) * 100)}%` }}
-                    />
-                  </div>
-                </div>
-              ))}
-            </div>
-            <div className="flex flex-col gap-2">
-              <p className="text-sm font-bold text-kx-texto">Entradas por forma</p>
-              {maiorForma.length === 0 && <p className="text-xs text-kx-legenda">Nenhuma venda este mês.</p>}
-              {maiorForma.map((forma) => (
-                <div key={forma.nome} className="flex flex-col gap-1">
-                  <div className="flex justify-between text-xs">
-                    <span className="text-kx-texto-2">{forma.nome}</span>
-                    <span className="font-semibold tabular-nums text-kx-texto">{formatarMoeda(forma.valor)}</span>
-                  </div>
-                  <div className="h-1.5 rounded-full bg-kx-superficie">
-                    <div
-                      className="h-1.5 rounded-full bg-kx-sucesso"
-                      style={{ width: `${Math.max(4, (forma.valor / maiorValorBarras) * 100)}%` }}
-                    />
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
+      <div className="grid grid-cols-1 gap-3 xl:grid-cols-[1fr_1.1fr]">
+        <PainelBI titulo="Despesa por categoria" legenda="pra onde o dinheiro foi">
+          <RoscaComposicao
+            itens={categoriasOrdenadas.map((c) => ({ rotulo: c.nome, valor: c.valor }))}
+            centroValor={formatarMoeda(totalSaidas)}
+            centroRotulo="saídas"
+            vazio="Nenhuma saída paga este mês."
+          />
+        </PainelBI>
 
-        <div className="flex flex-col gap-4">
-          <div className="flex flex-col gap-2 rounded-kx-painel border border-kx-painel-borda bg-kx-painel p-5">
-            <div className="flex items-center justify-between gap-3">
-              <p className="text-base font-bold text-kx-texto">Precisa de atenção</p>
-              {totalAtencao > 0 && (
-                <span className="rounded-kx-pilula bg-kx-erro-fundo px-2.5 py-1 text-xs font-bold text-kx-erro-texto">
-                  {totalAtencao} {totalAtencao === 1 ? "item" : "itens"}
-                </span>
-              )}
-            </div>
-            <div className="flex max-h-[420px] flex-col gap-1.5 overflow-y-auto">
-              {totalAtencao === 0 && <p className="text-sm text-kx-legenda">Nada vencido ou vencendo nos próximos 7 dias.</p>}
-              {dados.precisaDeAtencao.map((item) => (
+        <PainelBI
+          titulo="Precisa de atenção"
+          acessorio={
+            dados.precisaDeAtencao.length > 0 ? (
+              <span className="rounded-kx-pilula bg-kx-erro-fundo px-2.5 py-1 text-xs font-bold text-kx-erro-texto">
+                {dados.precisaDeAtencao.length} {dados.precisaDeAtencao.length === 1 ? "item" : "itens"}
+              </span>
+            ) : undefined
+          }
+        >
+          <div className="flex max-h-[360px] flex-col gap-1.5 overflow-y-auto">
+            {dados.precisaDeAtencao.length === 0 ? (
+              <p className="text-sm text-kx-legenda">Nada vencido ou vencendo nos próximos 7 dias.</p>
+            ) : (
+              dados.precisaDeAtencao.map((item) => (
                 <Link
                   key={`${item.tipo}-${item.id}`}
                   href={item.tipo === "receber" ? "/financeiro/receber" : "/financeiro/pagar"}
@@ -204,28 +187,10 @@ export default async function FinanceiroPage() {
                   </span>
                   <span className="shrink-0 text-sm font-extrabold tabular-nums text-kx-texto">{formatarMoeda(item.valor)}</span>
                 </Link>
-              ))}
-            </div>
+              ))
+            )}
           </div>
-
-          <div className="flex shrink-0 flex-col gap-2 rounded-kx-painel border border-kx-painel-borda bg-kx-painel p-5">
-            <p className="text-base font-bold text-kx-texto">Atalhos</p>
-            <div className="grid grid-cols-2 gap-2">
-              <Button asChild variant="outline" className="h-10 justify-center rounded-kx-botao text-xs font-semibold">
-                <Link href="/financeiro/receber">Registrar entrada</Link>
-              </Button>
-              <Button asChild variant="outline" className="h-10 justify-center rounded-kx-botao text-xs font-semibold">
-                <Link href="/financeiro/pagar">Registrar despesa</Link>
-              </Button>
-              <Button asChild variant="outline" className="h-10 justify-center rounded-kx-botao text-xs font-semibold">
-                <Link href="/pdv/caixa">Fechar o caixa</Link>
-              </Button>
-              <Button asChild variant="outline" className="h-10 justify-center rounded-kx-botao text-xs font-semibold">
-                <Link href="/financeiro/fluxo">Ver relatórios</Link>
-              </Button>
-            </div>
-          </div>
-        </div>
+        </PainelBI>
       </div>
     </div>
   );
