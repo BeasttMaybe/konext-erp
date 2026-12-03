@@ -111,6 +111,26 @@
      vermelho mais escuro que o #F87171 de indicador — branco nele so da 2.77:1. */
   --kx-erro-solido: #c0392b;
 
+  /* ---- Cor: BI / dashboards (padrão BI do Financeiro — reutilizável no sistema) ----
+     Paleta vibrante dos cards-herói e das séries de gráfico. O gradiente inteiro
+     é guardado como TOKEN pra o componente referenciar por var() e nunca escrever
+     hex na tela (regra konext/sem-cor-hardcoded). Os brilhos/vidro branco seguem
+     inline nos componentes como rgba() (permitido pela regra). */
+  --kx-bi-azul: #3b86ff;
+  --kx-bi-verde: #1fcf96;
+  --kx-bi-violeta: #8f57f0;
+  --kx-grad-azul: linear-gradient(150deg, #3b86ff, #1b3fa8);
+  --kx-grad-verde: linear-gradient(150deg, #1fcf96, #0a6a5a);
+  --kx-grad-violeta: linear-gradient(150deg, #8f57f0, #5b2ea8);
+  --kx-vidro: rgba(255, 255, 255, 0.045);
+  --kx-vidro-borda: rgba(255, 255, 255, 0.1);
+  /* Séries de gráfico (marca de dado — família à parte do texto). */
+  --kx-serie-receita: #4f97ff;
+  --kx-serie-lucro: #28e0a6;
+  --kx-serie-roxa: #9b65ee;
+  --kx-serie-ambar: #e0a43b;
+  --kx-serie-saida: #e0574c;
+
   /* ---- Cor: PAPEL (impressão e PDF) ----
      Documento impresso não segue o tema. Recibo, termo de garantia, OS em A4
      e proposta em PDF saem numa folha branca, e tinta é preta — valem o mesmo
@@ -268,6 +288,24 @@
   --kx-erro-icone: #c0392b;
   --kx-erro-borda: #e8a8a0;
   --kx-erro-solido: #c0392b;
+
+  /* ---- Cor: BI / dashboards (tema claro) ----
+     Gradientes seguem vibrantes (os cards-herói são superfícies coloridas, valem
+     nos dois temas); o vidro inverte pra escuro-sobre-claro e as séries escurecem
+     pra manter contraste no fundo claro. */
+  --kx-bi-azul: #2f6bed;
+  --kx-bi-verde: #0f9d6b;
+  --kx-bi-violeta: #7c3aed;
+  --kx-grad-azul: linear-gradient(150deg, #3b86ff, #1b3fa8);
+  --kx-grad-verde: linear-gradient(150deg, #16b487, #0a6a5a);
+  --kx-grad-violeta: linear-gradient(150deg, #8f57f0, #5b2ea8);
+  --kx-vidro: rgba(16, 24, 40, 0.035);
+  --kx-vidro-borda: rgba(16, 24, 40, 0.12);
+  --kx-serie-receita: #2f6bed;
+  --kx-serie-lucro: #0f9d6b;
+  --kx-serie-roxa: #7c3aed;
+  --kx-serie-ambar: #b5791f;
+  --kx-serie-saida: #d2473d;
 
   color-scheme: light;
 }
