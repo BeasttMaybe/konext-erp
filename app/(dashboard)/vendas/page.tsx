@@ -522,8 +522,8 @@ export default async function SalesHistoryPage({ searchParams }: PageProps) {
  // No celular o total vendido ocupa a linha toda; os outros dois, meia.
  className={`${indice === 0 ? "col-span-2 sm:col-span-1 " : ""}min-w-0 rounded-kx-painel border border-kx-painel-borda bg-kx-cartao p-3 sm:p-kx-4`}
  >
- <dt className="truncate text-xs text-kx-legenda">{indicador.rotulo}</dt>
- <dd className="mt-1 truncate text-base font-semibold tabular-nums text-kx-texto sm:text-2xl">
+ <dt className="truncate text-[11px] font-semibold uppercase tracking-wide text-kx-legenda">{indicador.rotulo}</dt>
+ <dd className="mt-1 truncate text-lg font-extrabold tracking-tight tabular-nums text-kx-texto sm:text-2xl">
  {indicador.valor}
  </dd>
  </div>
