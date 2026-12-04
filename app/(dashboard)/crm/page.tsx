@@ -607,36 +607,28 @@ function ContactsPageContent() {
       <div className="px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
           <div className="max-w-7xl mx-auto space-y-4 sm:space-y-6">
             {/* Celular: os tres numeros numa linha so. */}
+            {/* Resumo no padrão Claude Design: superfície de vidro, rótulo em
+                maiúsculas e número extrabold/tabular — igual ao Financeiro. */}
             <div className="grid grid-cols-3 gap-2 sm:grid-cols-[repeat(auto-fit,minmax(220px,1fr))] sm:gap-4">
-              <Card className="border-border bg-card p-3 sm:p-5">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="truncate text-xs text-muted-foreground sm:text-sm">Contatos Ativos</p>
-                    <p className="mt-1 text-xl font-bold text-foreground sm:mt-2 sm:text-3xl">{summary.total}</p>
+              {[
+                { rotulo: "Contatos ativos", valor: summary.total, Icone: Users },
+                { rotulo: "Fornecedores", valor: summary.fornecedores, Icone: Building2 },
+                { rotulo: "Pessoas jurídicas", valor: totalBusiness, Icone: Filter },
+              ].map(({ rotulo, valor, Icone }) => (
+                <div
+                  key={rotulo}
+                  className="rounded-kx-cartao border border-kx-painel-borda p-3 sm:p-4"
+                  style={{ background: "var(--kx-vidro)" }}
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="truncate text-[11px] font-semibold uppercase tracking-wide text-kx-legenda">{rotulo}</p>
+                      <p className="mt-1 text-xl font-extrabold tracking-tight tabular-nums text-kx-texto sm:mt-2 sm:text-3xl">{valor}</p>
+                    </div>
+                    <Icone className="hidden h-5 w-5 shrink-0 text-kx-legenda sm:block" aria-hidden />
                   </div>
-                  <Users className="hidden h-5 w-5 sm:block text-muted-foreground" />
                 </div>
-              </Card>
-
-              <Card className="border-border bg-card p-3 sm:p-5">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="truncate text-xs text-muted-foreground sm:text-sm">Fornecedores</p>
-                    <p className="mt-1 text-xl font-bold text-foreground sm:mt-2 sm:text-3xl">{summary.fornecedores}</p>
-                  </div>
-                  <Building2 className="hidden h-5 w-5 sm:block text-muted-foreground" />
-                </div>
-              </Card>
-
-              <Card className="border-border bg-card p-3 sm:p-5">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="truncate text-xs text-muted-foreground sm:text-sm">Pessoas jurídicas</p>
-                    <p className="mt-1 text-xl font-bold text-foreground sm:mt-2 sm:text-3xl">{totalBusiness}</p>
-                  </div>
-                  <Filter className="hidden h-5 w-5 sm:block text-muted-foreground" />
-                </div>
-              </Card>
+              ))}
 
               {/* Havia um quarto cartão aqui, "Modo Atual", cujo "número" era a
                   palavra Clientes ou Fornecedores — ou seja, repetia qual botão
