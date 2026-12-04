@@ -79,8 +79,8 @@ function CartaoIndicador({
       <div className={faixaVariants({ variante })} aria-hidden="true" />
       <div className="flex items-start justify-between gap-3 pl-2 sm:pl-kx-3">
         <div className="min-w-0 space-y-1">
-          <p className="truncate text-xs font-medium text-kx-legenda">{titulo}</p>
-          <p className="text-lg font-bold tabular-nums text-kx-texto sm:text-2xl">{valor}</p>
+          <p className="truncate text-[11px] font-semibold uppercase tracking-wide text-kx-legenda">{titulo}</p>
+          <p className="text-xl font-extrabold tracking-tight tabular-nums text-kx-texto sm:text-2xl">{valor}</p>
           {descricao && <p className="text-xs text-kx-legenda">{descricao}</p>}
           {temTendencia && (
             <p

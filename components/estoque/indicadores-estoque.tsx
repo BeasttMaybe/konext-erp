@@ -93,7 +93,7 @@ export function IndicadoresEstoque({ dados }: { dados: IndicadoresEstoque }) {
               </p>
               <Icone className={`h-4 w-4 shrink-0 ${cartao.classeIcone}`} aria-hidden />
             </div>
-            <p className="mt-1 text-lg font-bold tabular-nums text-kx-texto sm:mt-2 sm:text-2xl">{cartao.valor}</p>
+            <p className="mt-1 text-xl font-extrabold tracking-tight tabular-nums text-kx-texto sm:mt-2 sm:text-2xl">{cartao.valor}</p>
             <p className="mt-1 hidden text-xs text-kx-legenda sm:block">{cartao.detalhe}</p>
           </div>
         );
