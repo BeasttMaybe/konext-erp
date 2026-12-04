@@ -102,7 +102,7 @@ export function IndicadoresPropostas({ dados }: { dados: IndicadoresPropostas })
               </p>
               <Icone className={`h-4 w-4 shrink-0 ${cartao.classeIcone}`} aria-hidden />
             </div>
-            <p className="mt-2 text-2xl font-bold tabular-nums text-kx-texto">{cartao.valor}</p>
+            <p className="mt-2 text-2xl font-extrabold tracking-tight tabular-nums text-kx-texto">{cartao.valor}</p>
             <p className="mt-1 text-xs text-kx-legenda">{cartao.detalhe}</p>
           </div>
         );
