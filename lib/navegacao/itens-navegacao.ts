@@ -86,8 +86,11 @@ export const ITENS_NAVEGACAO: readonly ItemNavegacao[] = [
       { label: "Entrada de nota", path: "/estoque/notas/nova", permissoesRequeridas: ["estoque.editar"] },
     ],
   },
-  // Financeiro agora inclui Prefeitura (mesmo módulo "financeiro", ver
-  // catalogo.ts): o dono pediu pra unificar e tira um item do topo.
+  // Financeiro inclui Prefeitura (mesmo módulo "financeiro", ver catalogo.ts).
+  // O dono pediu pra enxugar: a Prefeitura virou um item só (a tela de
+  // Resultado já leva pro Caixa pela sub-navegação dela), tirando um item do
+  // topo. As telas de dentro do Financeiro (DRE, Configurações, etc.) ficam na
+  // sub-navegação do próprio módulo, pra não inchar este menu.
   {
     label: "Financeiro",
     path: "/financeiro",
@@ -98,8 +101,7 @@ export const ITENS_NAVEGACAO: readonly ItemNavegacao[] = [
       { label: "Contas a Pagar", path: "/financeiro/pagar", permissoesRequeridas: ["financeiro.ver"] },
       { label: "Fluxo e Relatórios", path: "/financeiro/fluxo", permissoesRequeridas: ["dashboard.financeiro"] },
       { label: "Notas Fiscais", path: "/financeiro/notas-fiscais", permissoesRequeridas: ["financeiro.ver"] },
-      { label: "Prefeitura — Resultado", path: "/prefeitura" },
-      { label: "Prefeitura — Caixa", path: "/prefeitura/caixa" },
+      { label: "Prefeitura", path: "/prefeitura" },
     ],
   },
   {

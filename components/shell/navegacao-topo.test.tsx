@@ -69,7 +69,7 @@ describe("NavegacaoTopo — os filhos do dropdown aparecem", () => {
     expect(screen.getByRole("link", { name: "Pedidos de venda" })).toHaveAttribute("href", "/vendas");
   });
 
-  it("Financeiro inclui as telas de dentro e a Prefeitura", () => {
+  it("Financeiro inclui as telas de dentro e a Prefeitura (unificada em um item)", () => {
     abrirEm("/financeiro");
     abrirMenu("Financeiro");
 
@@ -78,11 +78,14 @@ describe("NavegacaoTopo — os filhos do dropdown aparecem", () => {
       ["Contas a Pagar", "/financeiro/pagar"],
       ["Fluxo e Relatórios", "/financeiro/fluxo"],
       ["Notas Fiscais", "/financeiro/notas-fiscais"],
-      ["Prefeitura — Resultado", "/prefeitura"],
-      ["Prefeitura — Caixa", "/prefeitura/caixa"],
+      ["Prefeitura", "/prefeitura"],
     ]) {
       expect(screen.getByRole("link", { name: rotulo }), rotulo).toHaveAttribute("href", caminho);
     }
+
+    // A Prefeitura foi enxugada pra um item só — o "Caixa" sai do topo e fica
+    // na navegação de dentro da Prefeitura.
+    expect(screen.queryByRole("link", { name: "Prefeitura — Caixa" })).toBeNull();
   });
 
   it("em /estoque, a entrada de nota tem link", () => {
