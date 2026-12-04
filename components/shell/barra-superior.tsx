@@ -20,7 +20,6 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { SinoNotificacoes } from "@/components/layout/sino-notificacoes";
 import { GavetaLateralMobile } from "./gaveta-lateral-mobile";
-import { NavegacaoTopo } from "./navegacao-topo";
 import { StatusCaixa } from "./status-caixa";
 import { BotaoLerQrDaOS } from "./botao-ler-qr-os";
 
@@ -57,15 +56,15 @@ function MarcaDaLoja() {
           <img src={logoUrl} alt="Logo da empresa" className="h-full w-full object-contain" onError={() => setFalhaLogo(true)} />
         </span>
       ) : (
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-kx-botao bg-kx-primaria text-base font-extrabold text-primary-foreground">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-kx-shell-acento text-base font-extrabold text-kx-shell-acento-texto">
           T
         </span>
       )}
       <span className="hidden min-w-0 flex-col xl:flex">
-        <span className="max-w-[11rem] truncate text-sm font-extrabold leading-tight tracking-tight text-kx-texto">
+        <span className="max-w-[11rem] truncate text-sm font-extrabold leading-tight tracking-tight text-kx-shell-texto">
           {nomeDaLoja || "TechOS"}
         </span>
-        <span className="text-[11px] leading-tight text-kx-legenda">TechOS ERP</span>
+        <span className="text-[11px] leading-tight text-kx-shell-dim">TechOS ERP</span>
       </span>
     </Link>
   );
@@ -95,7 +94,7 @@ export function BarraSuperior({ onAbrirBusca }: { onAbrirBusca: () => void }) {
   );
 
   return (
-    <header className="sticky top-0 z-kx-cabecalho shrink-0 border-b border-kx-painel-borda bg-kx-fora pt-[env(safe-area-inset-top)]">
+    <header className="sticky top-0 z-kx-cabecalho shrink-0 border-b border-kx-shell-borda bg-kx-shell-topo text-kx-shell-texto pt-[env(safe-area-inset-top)]">
       {/* No iPhone instalado como app, o sistema ocupa também a área da barra
           de status (ver `statusBarStyle` em app/layout.tsx) — daí o padding de
           cima pela safe-area; no navegador comum ela vale 0.
@@ -104,18 +103,19 @@ export function BarraSuperior({ onAbrirBusca }: { onAbrirBusca: () => void }) {
           marca + navegação em texto + busca + ações. */}
       <div className="flex h-16 shrink-0 items-center gap-2 px-3 lg:gap-3 lg:px-4">
         <GavetaLateralMobile />
+        {/* No desktop o rail já traz a marca; aqui ela aparece sobretudo no
+            mobile (sem rail). Fica visível nos dois — não atrapalha. */}
         <MarcaDaLoja />
-        <NavegacaoTopo />
 
         <button
           type="button"
           onClick={onAbrirBusca}
           aria-label="Buscar OS, cliente..."
-          className="flex h-9 w-9 shrink-0 items-center justify-center gap-2 rounded-kx-botao border border-kx-campo-borda bg-kx-superficie text-sm text-kx-placeholder transition-colors hover:border-kx-foco sm:ml-2 sm:w-auto sm:max-w-[520px] sm:flex-1 sm:shrink sm:justify-start sm:px-3"
+          className="flex h-9 w-9 shrink-0 items-center justify-center gap-2 rounded-xl border border-kx-shell-campo-borda bg-kx-shell-campo text-sm text-kx-shell-dim transition-colors hover:border-kx-shell-acento sm:ml-2 sm:w-auto sm:max-w-[520px] sm:flex-1 sm:shrink sm:justify-start sm:px-3"
         >
           <Search className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span className="hidden flex-1 text-left sm:inline">Buscar OS, cliente...</span>
-          <kbd className="hidden shrink-0 rounded border border-kx-campo-borda bg-kx-cartao px-1.5 py-0.5 text-[10px] font-medium text-kx-legenda sm:block">
+          <kbd className="hidden shrink-0 rounded border border-kx-shell-campo-borda bg-kx-shell-rail px-1.5 py-0.5 text-[10px] font-medium text-kx-shell-dim sm:block">
             Ctrl K
           </kbd>
         </button>
@@ -146,8 +146,8 @@ export function BarraSuperior({ onAbrirBusca }: { onAbrirBusca: () => void }) {
                   <AvatarFallback>{iniciaisDoNome(nomeUsuario)}</AvatarFallback>
                 </Avatar>
                 <span className="hidden max-w-[10rem] flex-col items-start xl:flex">
-                  <span className="truncate text-sm font-bold leading-tight text-kx-texto">{nomeUsuario}</span>
-                  <span className="truncate text-xs leading-tight text-kx-legenda">{rotularPapel(papel)}</span>
+                  <span className="truncate text-sm font-bold leading-tight text-kx-shell-texto">{nomeUsuario}</span>
+                  <span className="truncate text-xs leading-tight text-kx-shell-dim">{rotularPapel(papel)}</span>
                 </span>
               </Button>
             </DropdownMenuTrigger>

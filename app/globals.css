@@ -227,6 +227,16 @@
   --color-kx-papel-legenda: var(--kx-papel-legenda);
   --color-kx-papel-borda: var(--kx-papel-borda);
   --color-kx-papel-borda-forte: var(--kx-papel-borda-forte);
+  --color-kx-shell-rail: var(--kx-shell-rail);
+  --color-kx-shell-topo: var(--kx-shell-topo);
+  --color-kx-shell-borda: var(--kx-shell-borda);
+  --color-kx-shell-texto: var(--kx-shell-texto);
+  --color-kx-shell-dim: var(--kx-shell-dim);
+  --color-kx-shell-acento: var(--kx-shell-acento);
+  --color-kx-shell-acento-texto: var(--kx-shell-acento-texto);
+  --color-kx-shell-hover: var(--kx-shell-hover);
+  --color-kx-shell-campo: var(--kx-shell-campo);
+  --color-kx-shell-campo-borda: var(--kx-shell-campo-borda);
   --color-kx-info: var(--kx-info);
   --color-kx-info-fundo: var(--kx-info-fundo);
   --color-kx-info-texto: var(--kx-info-texto);

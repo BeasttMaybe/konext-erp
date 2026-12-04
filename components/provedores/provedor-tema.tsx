@@ -34,11 +34,14 @@ function aplicarTema(theme: Tema) {
 
 export function ProvedorTema({ children }: { children: ReactNode }) {
   const [theme, setThemeState] = useState<Tema>(() => {
-    if (typeof window === "undefined") return "system";
+    // Padrão CLARO (redesenho dez/2026): o dono aprovou a área de conteúdo
+    // clara. Quem já tinha escolhido um tema mantém a escolha salva; só o
+    // padrão de quem nunca escolheu mudou de "system" para "light".
+    if (typeof window === "undefined") return "light";
     const temaSalvo = window.localStorage.getItem(ChaveTema);
     return temaSalvo === "light" || temaSalvo === "dark" || temaSalvo === "system"
       ? temaSalvo
-      : "system";
+      : "light";
   });
   const [systemTheme, setSystemTheme] = useState<"light" | "dark">(() => obterTemaSistema());
   const resolvedTheme = theme === "system" ? systemTheme : theme;
