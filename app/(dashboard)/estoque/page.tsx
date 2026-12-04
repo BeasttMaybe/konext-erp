@@ -113,6 +113,8 @@ interface ProdutoTabela {
   categoriaId: string;
   /** Nome da categoria cadastrada — não há mais mapa fixo de rótulos. */
   categoria: string;
+  /** Categoria de serviço (mão de obra): mostra "Serviço" no lugar do saldo. */
+  ehServico: boolean;
   /** null quando o usuário logado não tem a permissão estoque.ver_custos. */
   custo: number | null;
   precoVenda: number;
@@ -441,7 +443,7 @@ function ConteudoEstoque() {
                   toque abre o produto. A tabela de sete colunas nao cabia. */}
               <ul className="flex flex-col gap-2 md:hidden" aria-label="Produtos">
                 {produtosFiltrados.map((produto) => {
-                  const estoqueBaixo = produto.quantidadeEstoque <= produto.estoqueMinimo;
+                  const estoqueBaixo = !produto.ehServico && produto.quantidadeEstoque <= produto.estoqueMinimo;
                   return (
                     <li key={produto.id} className="flex items-center gap-2">
                       <Checkbox
@@ -470,7 +472,9 @@ function ConteudoEstoque() {
                         </span>
                         <span className="flex shrink-0 flex-col items-end gap-1">
                           <span className="text-base font-bold tabular-nums text-kx-texto">{formatarMoeda(produto.precoVenda)}</span>
-                          <Badge variant={estoqueBaixo ? "destructive" : "outline"}>{produto.quantidadeEstoque} un.</Badge>
+                          <Badge variant={produto.ehServico ? "secondary" : estoqueBaixo ? "destructive" : "outline"}>
+                            {produto.ehServico ? "Serviço" : `${produto.quantidadeEstoque} un.`}
+                          </Badge>
                         </span>
                       </Link>
                     </li>
@@ -506,7 +510,7 @@ function ConteudoEstoque() {
                   </TableHeader>
                   <TableBody>
                     {produtosFiltrados.map((produto) => {
-                      const estoqueBaixo = produto.quantidadeEstoque <= produto.estoqueMinimo;
+                      const estoqueBaixo = !produto.ehServico && produto.quantidadeEstoque <= produto.estoqueMinimo;
 
                       return (
                         <TableRow key={produto.id} data-state={selecao.has(produto.id) ? "selected" : undefined}>
@@ -547,8 +551,8 @@ function ConteudoEstoque() {
                           <TableCell>{produto.custo === null ? "—" : formatarMoeda(produto.custo)}</TableCell>
                           <TableCell>{formatarMoeda(produto.precoVenda)}</TableCell>
                           <TableCell>
-                            <Badge variant={estoqueBaixo ? "destructive" : "outline"}>
-                              {produto.quantidadeEstoque}
+                            <Badge variant={produto.ehServico ? "secondary" : estoqueBaixo ? "destructive" : "outline"}>
+                              {produto.ehServico ? "Serviço" : produto.quantidadeEstoque}
                             </Badge>
                           </TableCell>
                           {(podeEditarEstoque || podeExcluirEstoque) && (

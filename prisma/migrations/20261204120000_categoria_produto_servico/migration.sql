@@ -1,0 +1,11 @@
+-- Categoria de produto pode ser de SERVIÇO (mão de obra, sem estoque).
+--
+-- POR QUE: hoje todo produto controla estoque. Um serviço (ex.: "Desbloqueio
+-- de celular") não tem estoque — é mão de obra — mas aparecia com um número
+-- sem sentido (998). Marcar a categoria como serviço resolve: produto nela não
+-- controla estoque.
+--
+-- ADITIVO e não destrutivo: coluna nova NOT NULL com DEFAULT false, então toda
+-- categoria existente continua "não é serviço" e o build antigo (que ignora a
+-- coluna) segue funcionando. Sem DROP, sem UPDATE, sem ALTER TYPE.
+ALTER TABLE "CategoriaProduto" ADD COLUMN "ehServico" BOOLEAN NOT NULL DEFAULT false;

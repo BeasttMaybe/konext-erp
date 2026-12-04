@@ -230,8 +230,27 @@ export async function aprovarPedido(pedidoId: string): Promise<ApprovePedidoVend
 
       const paymentMethod = order.formaPagamento;
 
+      // Serviço (mão de obra) não controla estoque: não baixa, não bloqueia por
+      // saldo, não entra no livro de movimentação. Pré-busca quais itens são de
+      // categoria de serviço, numa consulta só, dentro da transação.
+      const idsDosItens = order.itens
+        .map((item) => item.produtoId)
+        .filter((id): id is string => Boolean(id));
+      const servicoPorProduto = new Set(
+        (
+          await transaction.produto.findMany({
+            where: { id: { in: idsDosItens }, categoriaDoProduto: { ehServico: true } },
+            select: { id: true },
+          })
+        ).map((produto) => produto.id)
+      );
+
       for (const item of order.itens) {
         if (!item.produtoId) {
+          continue;
+        }
+
+        if (servicoPorProduto.has(item.produtoId)) {
           continue;
         }
 
@@ -424,8 +443,25 @@ export async function cancelarPedido(pedidoId: string): Promise<ApprovePedidoVen
         throw new Error("Este pedido não está elegível para estorno.");
       }
 
+      // Serviço não teve baixa de estoque na venda, então também não estorna.
+      const idsDosItensEstorno = order.itens
+        .map((item) => item.produtoId)
+        .filter((id): id is string => Boolean(id));
+      const servicoNoEstorno = new Set(
+        (
+          await transaction.produto.findMany({
+            where: { id: { in: idsDosItensEstorno }, categoriaDoProduto: { ehServico: true } },
+            select: { id: true },
+          })
+        ).map((produto) => produto.id)
+      );
+
       for (const item of order.itens) {
         if (!item.produtoId) {
+          continue;
+        }
+
+        if (servicoNoEstorno.has(item.produtoId)) {
           continue;
         }
 

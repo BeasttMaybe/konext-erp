@@ -374,6 +374,8 @@ export async function listarProdutosPaginado(
   categoriaId: string;
   /** Nome da categoria cadastrada, pra tela não precisar de um segundo mapa. */
   categoria: string;
+  /** Categoria de serviço: a tela mostra "Serviço" em vez do saldo. */
+  ehServico: boolean;
   /** null quando o usuario logado nao tem a permissao estoque.ver_custos (F-41). */
   custo: number | null;
   precoVenda: number;
@@ -445,7 +447,7 @@ export async function listarProdutosPaginado(
         sku: true,
         unidade: true,
         categoriaId: true,
-        categoriaDoProduto: { select: { nome: true } },
+        categoriaDoProduto: { select: { nome: true, ehServico: true } },
         custo: true,
         precoVenda: true,
         quantidadeEstoque: true,
@@ -460,6 +462,7 @@ export async function listarProdutosPaginado(
     data: produtos.map(({ categoriaDoProduto, ...produto }) => ({
       ...produto,
       categoria: categoriaDoProduto.nome,
+      ehServico: categoriaDoProduto.ehServico,
       custo: podeVerCustos && produto.custo !== null ? paraMoeda(deDecimal(produto.custo)) : null,
       precoVenda: paraMoeda(deDecimal(produto.precoVenda)),
     })),
@@ -628,7 +631,13 @@ export async function obterIndicadoresEstoque(): Promise<IndicadoresEstoque> {
 
   const produtos = await prisma.produto.findMany({
     where: { ativo: true },
-    select: { custo: true, precoVenda: true, quantidadeEstoque: true, estoqueMinimo: true },
+    select: {
+      custo: true,
+      precoVenda: true,
+      quantidadeEstoque: true,
+      estoqueMinimo: true,
+      categoriaDoProduto: { select: { ehServico: true } },
+    },
   });
 
   let custoCentavos = 0;
@@ -638,6 +647,12 @@ export async function obterIndicadoresEstoque(): Promise<IndicadoresEstoque> {
   let unidadesTotais = 0;
 
   for (const produto of produtos) {
+    // Serviço (mão de obra) não controla estoque: fica fora de todas as
+    // métricas de estoque (sem estoque, abaixo do mínimo, valor, unidades).
+    if (produto.categoriaDoProduto.ehServico) {
+      continue;
+    }
+
     const quantidade = produto.quantidadeEstoque;
     unidadesTotais += quantidade;
 

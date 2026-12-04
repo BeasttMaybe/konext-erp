@@ -31,6 +31,8 @@ export type CategoriaProdutoListada = {
   id: string;
   nome: string;
   ativa: boolean;
+  /** Categoria de serviço (mão de obra): produto nela não controla estoque. */
+  ehServico: boolean;
   /** Quantos produtos ativos usam a categoria — é o que decide se pode desativar. */
   produtosAtivos: number;
   /** Total, incluindo produtos já desativados. */
@@ -41,14 +43,17 @@ export type ResultadoAcaoCategoria =
   | { sucesso: true; mensagem: string; categoria: { id: string; nome: string } }
   | { sucesso: false; mensagem: string };
 
-/** Só as ativas, em ordem alfabética — é o que alimenta o seletor do produto. */
-export async function listarCategoriasAtivas(): Promise<Array<{ id: string; nome: string }>> {
+/** Só as ativas, em ordem alfabética — é o que alimenta o seletor do produto.
+ *  Traz `ehServico` pra o formulário saber esconder o estoque. */
+export async function listarCategoriasAtivas(): Promise<
+  Array<{ id: string; nome: string; ehServico: boolean }>
+> {
   const contexto = await exigirContextoTenant();
   exigirPermissao(contexto, "estoque.ver");
 
   return contexto.prisma.categoriaProduto.findMany({
     where: { ativa: true },
-    select: { id: true, nome: true },
+    select: { id: true, nome: true, ehServico: true },
     orderBy: { nome: "asc" },
   });
 }
@@ -63,6 +68,7 @@ export async function listarCategoriasProduto(): Promise<CategoriaProdutoListada
       id: true,
       nome: true,
       ativa: true,
+      ehServico: true,
       _count: { select: { produtos: true } },
       // Produtos ATIVOS é a contagem que decide a desativação; o total serve de
       // contexto na tela ("vazia hoje, mas já teve produto").
@@ -75,6 +81,7 @@ export async function listarCategoriasProduto(): Promise<CategoriaProdutoListada
     id: categoria.id,
     nome: categoria.nome,
     ativa: categoria.ativa,
+    ehServico: categoria.ehServico,
     produtosAtivos: categoria.produtos.length,
     produtosNoTotal: categoria._count.produtos,
   }));
@@ -273,5 +280,63 @@ export async function definirSituacaoCategoriaProduto(
 
     console.error("Erro ao alterar situação da categoria:", erro);
     return { sucesso: false, mensagem: "Não foi possível alterar a situação da categoria." };
+  }
+}
+
+/**
+ * Marca (ou desmarca) uma categoria como de SERVIÇO. Produto em categoria de
+ * serviço não controla estoque. Só muda o comportamento dos produtos daqui pra
+ * frente e da exibição; não mexe no número já gravado (fica apenas ignorado).
+ */
+export async function definirServicoCategoria(
+  id: string,
+  ehServico: boolean
+): Promise<ResultadoAcaoCategoria> {
+  try {
+    const contexto = await exigirContextoTenant();
+    exigirPermissao(contexto, "configuracoes.sistema");
+
+    const categoria = await contexto.prisma.categoriaProduto.update({
+      where: { id },
+      data: { ehServico },
+      select: { id: true, nome: true },
+    });
+
+    await registrarLogAuditoria(
+      contexto.prisma,
+      contextoAuditoriaDoUsuario(
+        contexto.usuarioOperacional,
+        "app/actions/categorias-produto.ts:definirServicoCategoria"
+      ),
+      {
+        acao: ACOES_AUDITORIA.DEFINIR_SERVICO_CATEGORIA_PRODUTO,
+        entidade: ENTIDADES_AUDITORIA.CATEGORIA_PRODUTO,
+        entidadeId: categoria.id,
+        dadosDepois: { nome: categoria.nome, ehServico },
+      }
+    );
+
+    revalidatePath("/estoque");
+    revalidatePath("/pdv");
+
+    return {
+      sucesso: true,
+      mensagem: ehServico
+        ? `"${categoria.nome}" agora é categoria de serviço (sem estoque).`
+        : `"${categoria.nome}" voltou a controlar estoque.`,
+      categoria,
+    };
+  } catch (erro) {
+    if (erro instanceof Prisma.PrismaClientKnownRequestError && erro.code === "P2025") {
+      return { sucesso: false, mensagem: "Categoria não encontrada." };
+    }
+
+    const mensagemConhecida = mensagemDeErroConhecido(erro);
+    if (mensagemConhecida !== null) {
+      return { sucesso: false, mensagem: mensagemConhecida };
+    }
+
+    console.error("Erro ao marcar categoria como serviço:", erro);
+    return { sucesso: false, mensagem: "Não foi possível alterar a categoria." };
   }
 }
