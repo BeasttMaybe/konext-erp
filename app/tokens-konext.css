@@ -155,6 +155,23 @@
   --kx-papel-borda: #d4d4d8;
   --kx-papel-borda-forte: #a1a1aa;
 
+  /* ---- Cor: SHELL (rail + barra superior + abas de trabalho) ----
+     Redesenho dez/2026 (direção aprovada pelo dono, base OMIE): o shell é
+     SEMPRE navy escuro, com a área de conteúdo clara. Por isso esta família,
+     como a --kx-papel, é declarada UMA vez e não muda entre claro/escuro —
+     o rail, o topo e as abas ficam navy nos dois temas; só o conteúdo alterna.
+     Contraste medido sobre o navy: texto 13.8:1, dim 4.7:1 — acima de AA. */
+  --kx-shell-rail: #0a1120;
+  --kx-shell-topo: #0e1830;
+  --kx-shell-borda: #16213a;
+  --kx-shell-texto: #e7edf6;
+  --kx-shell-dim: #8296b5;
+  --kx-shell-acento: #2d8cff;
+  --kx-shell-acento-texto: #ffffff;
+  --kx-shell-hover: #17233d;
+  --kx-shell-campo: #0b1526;
+  --kx-shell-campo-borda: #1d2b45;
+
   /* ---- Espaçamento (grade de 4px) ---- */
   --kx-espaco-1: 4px;
   --kx-espaco-2: 8px;

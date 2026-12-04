@@ -2,20 +2,20 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { BarraSuperior } from "./barra-superior";
+import { RailLateral } from "./rail-lateral";
+import { AbasTrabalho } from "./abas-trabalho";
 import { PaletaComando } from "./paleta-comando";
 
 /**
- * Composição do shell (redesenho 11/2026) — cabeçalho horizontal no topo
- * (`BarraSuperior`, que já inclui a navegação dos módulos) + conteúdo, agora
- * FULL-BLEED: o app preenche a janela inteira, sem a margem externa, o raio
- * de 28px, a sombra flutuante e o fundo --kx-fora que faziam tudo parecer um
- * cartão encolhido no meio da tela ("encaixotado"). A barra lateral saiu de
- * cena — a navegação mora no cabeçalho.
+ * Composição do shell (redesenho dez/2026, base OMIE, direção aprovada pelo
+ * dono): rail de ícones navy à esquerda (só desktop) + coluna com barra
+ * superior navy, abas de trabalho e o conteúdo CLARO. O shell é sempre navy
+ * (tokens --kx-shell-*); só a área de conteúdo segue o tema (claro por padrão).
  *
- * A rolagem acontece só dentro de `<main>` (`overflow-y-auto`), com o
- * cabeçalho sticky parado no topo. O `min-h-0` é obrigatório: sem ele o
- * `<main>` cresceria pra caber o conteúdo em vez de encolher e deixar o
- * `overflow-y-auto` entrar em ação.
+ * No mobile o rail some e a navegação vai pra gaveta (hambúrguer na barra
+ * superior). A rolagem acontece só dentro de `<main>`; o `min-h-0`/`min-w-0`
+ * são obrigatórios pra o main encolher e deixar o `overflow` agir, e pra
+ * conteúdo largo (tabela) rolar DENTRO dele em vez de empurrar o layout.
  */
 export function ShellDashboard({ children }: { children: ReactNode }) {
   const [buscaAberta, setBuscaAberta] = useState(false);
@@ -32,11 +32,15 @@ export function ShellDashboard({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <div className="flex h-screen flex-col bg-kx-fundo">
-      <BarraSuperior onAbrirBusca={() => setBuscaAberta(true)} />
-      <main className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto w-full max-w-[1760px] px-4 py-4 sm:px-6 sm:py-5">{children}</div>
-      </main>
+    <div className="flex h-screen bg-kx-fundo">
+      <RailLateral />
+      <div className="flex min-w-0 flex-1 flex-col">
+        <BarraSuperior onAbrirBusca={() => setBuscaAberta(true)} />
+        <AbasTrabalho />
+        <main className="min-h-0 flex-1 overflow-y-auto bg-kx-fundo">
+          <div className="mx-auto w-full max-w-[1760px] px-4 py-4 sm:px-6 sm:py-5">{children}</div>
+        </main>
+      </div>
       <PaletaComando aberta={buscaAberta} onAbertaChange={setBuscaAberta} />
     </div>
   );
