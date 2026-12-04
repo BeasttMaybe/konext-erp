@@ -123,14 +123,23 @@ export default async function PrefeituraPage({ searchParams }: Props) {
 
   return (
     <div className="flex w-full flex-col gap-4 bg-kx-fundo p-4 pb-8 sm:p-5 lg:p-6">
-      <div className="flex flex-col gap-0.5">
-        <span className="flex items-center gap-1.5 text-xs text-kx-legenda">
-          <Landmark className="h-3.5 w-3.5" /> Vendas públicas
-        </span>
-        <h1 className="text-[22px] font-extrabold tracking-tight text-kx-texto">Prefeitura</h1>
-        <p className="text-sm text-kx-legenda">
-          Custo, lucro e margem das notas emitidas para a prefeitura — puxadas do Bling. Lance o custo de cada nota para apurar o lucro.
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex flex-col gap-0.5">
+          <span className="flex items-center gap-1.5 text-xs text-kx-legenda">
+            <Landmark className="h-3.5 w-3.5" /> Vendas públicas
+          </span>
+          <h1 className="text-[22px] font-extrabold tracking-tight text-kx-texto">Prefeitura</h1>
+          <p className="text-sm text-kx-legenda">
+            Custo, lucro e margem das notas emitidas para a prefeitura — puxadas do Bling. Lance o custo de cada nota para apurar o lucro.
+          </p>
+        </div>
+        {/* O Caixa saiu do menu do topo (enxugamento) e vive aqui, dentro da Prefeitura. */}
+        <Link
+          href="/prefeitura/caixa"
+          className="flex h-10 shrink-0 items-center gap-2 rounded-kx-botao border border-kx-painel-borda px-4 text-sm font-semibold text-kx-texto-2 transition-colors hover:text-kx-texto"
+        >
+          <Banknote className="h-4 w-4" aria-hidden /> Caixa da prefeitura
+        </Link>
       </div>
 
       {semNotasNoSistema ? (
