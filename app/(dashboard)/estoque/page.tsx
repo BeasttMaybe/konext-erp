@@ -229,6 +229,7 @@ function ConteudoEstoque() {
             precoVenda: produto.precoVenda,
             quantidadeEstoque: produto.quantidadeEstoque,
             estoqueMinimo: produto.estoqueMinimo,
+            ehServico: produto.ehServico,
           }));
         setProdutos(lista);
         // Depois de uma alteração em massa a lista recarrega: a seleção pega
