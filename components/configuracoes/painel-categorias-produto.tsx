@@ -7,6 +7,7 @@ import { toast } from "sonner";
 
 import {
   criarCategoriaProduto,
+  definirServicoCategoria,
   definirSituacaoCategoriaProduto,
   renomearCategoriaProduto,
   type CategoriaProdutoListada,
@@ -85,6 +86,20 @@ export function PainelCategoriasProduto({
   const aoAlternarSituacao = (id: string, ativa: boolean) => {
     iniciarProcessamento(async () => {
       const resultado = await definirSituacaoCategoriaProduto(id, ativa);
+
+      if (!resultado.sucesso) {
+        toast.error(resultado.mensagem);
+        return;
+      }
+
+      toast.success(resultado.mensagem);
+      router.refresh();
+    });
+  };
+
+  const aoAlternarServico = (id: string, ehServico: boolean) => {
+    iniciarProcessamento(async () => {
+      const resultado = await definirServicoCategoria(id, ehServico);
 
       if (!resultado.sucesso) {
         toast.error(resultado.mensagem);
@@ -224,6 +239,16 @@ export function PainelCategoriasProduto({
                       <Pencil className="h-4 w-4" aria-hidden="true" />
                       <span className="sr-only">Renomear {categoria.nome}</span>
                     </Button>
+
+                    <div className="flex shrink-0 items-center gap-2">
+                      <span className="text-xs text-kx-legenda">Serviço</span>
+                      <Switch
+                        checked={categoria.ehServico}
+                        onCheckedChange={(valor) => aoAlternarServico(categoria.id, valor)}
+                        disabled={processando}
+                        aria-label={`${categoria.ehServico ? "Deixar de ser" : "Marcar como"} categoria de serviço (sem estoque): ${categoria.nome}`}
+                      />
+                    </div>
 
                     <div className="flex shrink-0 items-center gap-2">
                       <span className="text-xs text-kx-legenda">

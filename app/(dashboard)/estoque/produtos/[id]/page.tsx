@@ -46,7 +46,7 @@ export default async function ProdutoPage({ params }: Props) {
         await contexto.prisma.categoriaProduto
           .findUniqueOrThrow({
             where: { id: produto.categoriaId },
-            select: { id: true, nome: true },
+            select: { id: true, nome: true, ehServico: true },
           })
           .then((categoria) => ({ ...categoria, nome: `${categoria.nome} (desativada)` })),
       ];

@@ -1032,6 +1032,12 @@ model CategoriaProduto {
 
   ativa Boolean @default(true)
 
+  /// Categoria de serviço (mão de obra): produto nela NÃO controla estoque —
+  /// o formulário esconde os campos de estoque, a lista mostra "Serviço" em
+  /// vez de número, a venda nunca bloqueia nem dá baixa, e não entra em alerta
+  /// de estoque mínimo. Pedido do dono (ex.: "Desbloqueio de celular").
+  ehServico Boolean @default(false)
+
   produtos Produto[]
 
   criadoEm     DateTime @default(now()) @db.Timestamptz(3)

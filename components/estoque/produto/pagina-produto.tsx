@@ -149,6 +149,11 @@ export function PaginaProduto({
   );
   const [emAndamento, iniciarTransicao] = useTransition();
 
+  // Categoria de serviço (mão de obra) não controla estoque: o formulário
+  // esconde os campos de estoque e o salvamento envia saldo/mínimo zerados.
+  const categoriaEhServico =
+    categorias.find((categoria) => categoria.id === campos.categoriaId)?.ehServico ?? false;
+
   const alterar = <C extends keyof Campos>(campo: C, valor: Campos[C]) =>
     setCampos((atual) => ({ ...atual, [campo]: valor }));
 
@@ -187,8 +192,8 @@ export function PaginaProduto({
         // mantém o que já estava gravado.
         custo: podeVerCustos ? custoEmReais : (produto?.custo ?? 0),
         precoVenda: precoEmReais,
-        quantidadeEstoque: Number.parseInt(campos.quantidadeEstoque, 10) || 0,
-        estoqueMinimo: Number.parseInt(campos.estoqueMinimo, 10) || 0,
+        quantidadeEstoque: categoriaEhServico ? 0 : Number.parseInt(campos.quantidadeEstoque, 10) || 0,
+        estoqueMinimo: categoriaEhServico ? 0 : Number.parseInt(campos.estoqueMinimo, 10) || 0,
         permiteVendaSemEstoque: campos.permiteVendaSemEstoque,
         ativo: campos.ativo,
       });
@@ -480,38 +485,49 @@ export function PaginaProduto({
                   />
                 </div>
 
-                <div className="space-y-1.5">
-                  <Label htmlFor="quantidadeEstoque">Estoque atual</Label>
-                  <Input
-                    id="quantidadeEstoque"
-                    type="number"
-                    step="1"
-                    value={campos.quantidadeEstoque}
-                    disabled={!podeEditar}
-                    onChange={(evento) => alterar("quantidadeEstoque", evento.target.value)}
-                  />
-                  {produto !== null &&
-                    Number.parseInt(campos.quantidadeEstoque, 10) !== produto.quantidadeEstoque && (
-                      <p className="text-xs font-semibold text-kx-alerta-texto">
-                        Vira um ajuste manual no livro, de {produto.quantidadeEstoque} para{" "}
-                        {Number.parseInt(campos.quantidadeEstoque, 10) || 0}.
-                      </p>
-                    )}
-                </div>
+                {categoriaEhServico ? (
+                  <div className="space-y-1.5 sm:col-span-2">
+                    <Label>Estoque</Label>
+                    <p className="rounded-kx-botao border border-kx-painel-borda px-3 py-2 text-sm text-kx-texto-2" style={{ background: "var(--kx-vidro)" }}>
+                      Esta é uma categoria de <strong>serviço</strong> (mão de obra). Serviço não controla estoque — nada a preencher aqui.
+                    </p>
+                  </div>
+                ) : (
+                  <>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="quantidadeEstoque">Estoque atual</Label>
+                      <Input
+                        id="quantidadeEstoque"
+                        type="number"
+                        step="1"
+                        value={campos.quantidadeEstoque}
+                        disabled={!podeEditar}
+                        onChange={(evento) => alterar("quantidadeEstoque", evento.target.value)}
+                      />
+                      {produto !== null &&
+                        Number.parseInt(campos.quantidadeEstoque, 10) !== produto.quantidadeEstoque && (
+                          <p className="text-xs font-semibold text-kx-alerta-texto">
+                            Vira um ajuste manual no livro, de {produto.quantidadeEstoque} para{" "}
+                            {Number.parseInt(campos.quantidadeEstoque, 10) || 0}.
+                          </p>
+                        )}
+                    </div>
 
-                <div className="space-y-1.5">
-                  <Label htmlFor="estoqueMinimo">Estoque mínimo</Label>
-                  <Input
-                    id="estoqueMinimo"
-                    type="number"
-                    min={0}
-                    step="1"
-                    value={campos.estoqueMinimo}
-                    disabled={!podeEditar}
-                    onChange={(evento) => alterar("estoqueMinimo", evento.target.value)}
-                  />
-                  <p className="text-xs text-kx-legenda">Avisa no painel abaixo disto.</p>
-                </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="estoqueMinimo">Estoque mínimo</Label>
+                      <Input
+                        id="estoqueMinimo"
+                        type="number"
+                        min={0}
+                        step="1"
+                        value={campos.estoqueMinimo}
+                        disabled={!podeEditar}
+                        onChange={(evento) => alterar("estoqueMinimo", evento.target.value)}
+                      />
+                      <p className="text-xs text-kx-legenda">Avisa no painel abaixo disto.</p>
+                    </div>
+                  </>
+                )}
               </div>
 
               {podeVerCustos && saude !== "SEM_PRECO" && (

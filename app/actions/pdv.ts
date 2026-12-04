@@ -904,7 +904,14 @@ export async function listarProdutosPDV(): Promise<ProdutoPDVBanco[]> {
       ativo: true,
       ...(configuracao.permitirVendaSemEstoque
         ? {}
-        : { OR: [{ quantidadeEstoque: { gt: 0 } }, { permiteVendaSemEstoque: true }] }),
+        : {
+            OR: [
+              { quantidadeEstoque: { gt: 0 } },
+              { permiteVendaSemEstoque: true },
+              // Serviço (mão de obra) não tem estoque, mas sempre pode ser vendido.
+              { categoriaDoProduto: { ehServico: true } },
+            ],
+          }),
     },
     select: {
       id: true,
@@ -1064,17 +1071,31 @@ async function baixarEstoqueVenda(
 
   // Uma consulta pra todos os itens, antes do laco: a excecao por produto e
   // lida aqui, dentro da mesma transacao da venda, e nao vem do payload do
-  // cliente (mesmo motivo de preco e custo — F-04/F-33).
+  // cliente (mesmo motivo de preco e custo — F-04/F-33). Lê tambem se a
+  // categoria e de servico — servico (mao de obra) nao tem estoque, entao nao
+  // baixa, nao bloqueia e nao gera movimentacao.
+  const dadosEstoquePorProduto = await tx.produto.findMany({
+    where: { id: { in: Array.from(new Set(itens.map((item) => item.produtoId))) } },
+    select: {
+      id: true,
+      permiteVendaSemEstoque: true,
+      categoriaDoProduto: { select: { ehServico: true } },
+    },
+  });
   const excecoesPorProduto = new Map(
-    (
-      await tx.produto.findMany({
-        where: { id: { in: Array.from(new Set(itens.map((item) => item.produtoId))) } },
-        select: { id: true, permiteVendaSemEstoque: true },
-      })
-    ).map((produto) => [produto.id, produto.permiteVendaSemEstoque])
+    dadosEstoquePorProduto.map((produto) => [produto.id, produto.permiteVendaSemEstoque])
+  );
+  const servicoPorProduto = new Set(
+    dadosEstoquePorProduto.filter((p) => p.categoriaDoProduto?.ehServico).map((p) => p.id)
   );
 
   for (const item of itens) {
+    // Servico nao mexe no estoque: nem baixa, nem bloqueia por saldo, nem entra
+    // no livro de movimentacao. E mao de obra, nao peca.
+    if (servicoPorProduto.has(item.produtoId)) {
+      continue;
+    }
+
     let produtoAtualizado: { nome: string; quantidadeEstoque: number; estoqueMinimo: number };
 
     const podeVenderSemSaldo =

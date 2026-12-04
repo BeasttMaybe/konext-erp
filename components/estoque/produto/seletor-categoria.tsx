@@ -15,7 +15,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
-export type CategoriaOpcao = { id: string; nome: string };
+export type CategoriaOpcao = { id: string; nome: string; ehServico?: boolean };
 
 /**
  * Escolhe a categoria e permite criar uma na hora.
