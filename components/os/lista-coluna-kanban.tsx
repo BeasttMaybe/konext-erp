@@ -88,7 +88,7 @@ export function ListaColunaKanban({
       <div
         ref={dropProvided.innerRef}
         {...dropProvided.droppableProps}
-        className={`min-h-[220px] space-y-3 p-4 transition-colors ${
+        className={`min-h-[220px] space-y-2.5 p-3 transition-colors ${
           dropSnapshot.isDraggingOver ? "bg-primary/5" : ""
         }`}
       >

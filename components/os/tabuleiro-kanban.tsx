@@ -19,7 +19,6 @@ import {
   ehResgatePendente,
   type VarianteEtapaOS,
 } from "@/lib/dominio/os/maquina-estados";
-import { PilulaStatus } from "@/components/ui/pilula-status";
 import { useTelaDeCelular } from "@/lib/dispositivo/tela-de-celular";
 import { CartaoOS } from "./cartao-os";
 import { ListaColunaKanban } from "./lista-coluna-kanban";
@@ -567,31 +566,24 @@ export function TabuleiroKanban({
         {COLUNAS_DO_QUADRO.map((etapa) => {
           const ordensFiltradas = ordensDaColuna(ordensPorEtapa, etapa);
           const configuracao = configuracaoEtapa[etapa];
+          // Cor da etapa (tokens por etapa, distintos da marca — ver contraste-feedback.test).
+          const corEtapa = `var(--kx-${etapa.toLowerCase()})`;
 
           return (
             <Droppable key={etapa} droppableId={etapa} isDropDisabled={colunaBloqueada(etapa)}>
               {(dropProvided, dropSnapshot) => (
                 <div
-                  className={`flex max-h-[640px] min-w-[300px] flex-1 flex-col overflow-hidden rounded-kx-cartao border-x border-b border-x-kx-painel-borda border-b-kx-painel-borda bg-kx-painel shadow-sm transition-all ${configuracao.faixaTopo} ${
+                  className={`flex max-h-[640px] min-w-[290px] flex-1 flex-col overflow-hidden rounded-kx-cartao border border-kx-painel-borda bg-kx-superficie transition-all ${
                     dropSnapshot.isDraggingOver ? "ring-2 ring-primary/30 shadow-lg" : ""
                   } ${colunaBloqueada(etapa) ? "opacity-40 saturate-50" : ""}`}
+                  title={colunaBloqueada(etapa) ? "Etapa indisponível para esta OS" : undefined}
                 >
-                  <div className="shrink-0 border-b border-border/60 px-4 py-4">
-                    <div className="flex items-center justify-between gap-3">
-                      <div>
-                        <h3 className="font-bold text-foreground text-sm">{configuracao.titulo}</h3>
-                        <p className="text-xs text-muted-foreground">{configuracao.descricao}</p>
-                      </div>
-                      <PilulaStatus variante={configuracao.variante} comPonto>
-                        {ordensFiltradas.length}
-                      </PilulaStatus>
-                    </div>
-                    <div className="mt-3 flex items-center justify-between text-xs text-muted-foreground">
-                      <span>{ordensFiltradas.length === 1 ? "1 OS" : `${ordensFiltradas.length} OS`}</span>
-                      <span>
-                        {colunaBloqueada(etapa) ? "Etapa indisponível para esta OS" : "Arraste para esta etapa"}
-                      </span>
-                    </div>
+                  <div className="flex shrink-0 items-center gap-2 px-3 pb-1 pt-3">
+                    <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: corEtapa }} aria-hidden="true" />
+                    <span className="text-[13px] font-bold text-kx-texto">{configuracao.titulo}</span>
+                    <span className="ml-auto rounded-kx-pilula border border-kx-painel-borda bg-kx-painel px-2.5 py-0.5 text-xs font-bold tabular-nums text-kx-legenda">
+                      {ordensFiltradas.length}
+                    </span>
                   </div>
 
                   <ListaColunaKanban

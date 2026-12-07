@@ -57,23 +57,11 @@ export default async function OSPage({
 
   return (
     <div className="w-full bg-transparent">
-      {/* Header Section */}
-      {/* No celular, cabecalho enxuto: o titulo grande e a frase empurravam o
-          quadro para a segunda tela. */}
-      <div className="border-b border-kx-painel-borda/70 bg-kx-painel/75 px-4 py-4 backdrop-blur-sm sm:px-6 sm:py-6 lg:px-8">
-        <div className="max-w-7xl">
-          <h1 className="text-2xl font-bold text-kx-texto sm:text-3xl">
-            Ordem de Serviço (OS)
-          </h1>
-          <p className="mt-2 hidden text-sm text-kx-legenda sm:block">
-            Gerenciar entradas, orçamentos e status de manutenção de equipamentos
-          </p>
-        </div>
-      </div>
-
-      {/* Main Content Area */}
-      <div className="px-4 py-4 pb-10 sm:px-6 sm:py-6 lg:px-8">
-        <div className="max-w-7xl mx-auto">
+      {/* O título e as ações vivem no próprio DashboardOS (paridade com o
+          mockup OS); as abas Em andamento/Finalizadas/Garantia vêm da faixa do
+          shell. Aqui fica só o container. */}
+      <div className="px-4 py-5 pb-10 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-7xl">
           <DashboardOS
             activeOrderServices={dadosDashboard.ordensAtivas}
             archivedOrderServices={dadosDashboard.ordensArquivadas}
