@@ -8,9 +8,6 @@ import { SITUACOES_VALIDAS_POR_ETAPA } from "@/lib/dominio/os/etapas";
 import { Card } from "@/components/ui/card";
 import { PilulaStatus } from "@/components/ui/pilula-status";
 import {
-  Smartphone,
-  DollarSign,
-  Clock,
   ArrowLeft,
   ArrowRight,
   GripVertical,
@@ -28,7 +25,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { ResumoTecnicosOS, iniciais } from "./resumo-tecnicos-os";
+import { ResumoTecnicosOS } from "./resumo-tecnicos-os";
 import { ModalTecnicosOS } from "./modal-tecnicos-os";
 
 /** Acima disso, o tempo na etapa vira --kx-alerta — mesmo limiar de "parado" do dashboard (app/actions/dashboard.ts). */
@@ -97,57 +94,42 @@ export function CartaoOS({
   const [modalTecnicosAberto, setModalTecnicosAberto] = useState(false);
   const situacoesDisponiveis = SITUACOES_VALIDAS_POR_ETAPA[os.etapa];
   const mostrarMenu = Boolean(onAlterarSituacao && situacoesDisponiveis.length > 0) || podeEditarTecnicos;
-  const formatarMoeda = (valor: number) => {
-    return new Intl.NumberFormat("pt-BR", {
-      style: "currency",
-      currency: "BRL",
-    }).format(valor);
-  };
 
-  const formatarData = (dataISO: string) => {
-    return new Date(dataISO).toLocaleDateString("pt-BR", {
-      month: "short",
-      day: "numeric",
-    });
-  };
+  const formatarMoeda = (valor: number) =>
+    new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(valor);
 
   // "Tempo na etapa": proxy de dataAtualizacao, o unico carimbo de tempo que a
-  // OS tem hoje — nao e literalmente "desde que entrou nesta etapa" (qualquer
-  // edicao toca esse campo), mas e o melhor sinal disponivel sem mudar o schema.
-  // Confirmado pelo dono (Fase 3-2B): aproximacao aceita por enquanto — uma
-  // fase futura adiciona um carimbo de "entrou nesta etapa em".
+  // OS tem hoje (ver nota historica). Vira o "prazo" curto no topo do card.
   const diasNaEtapa = diasDesde(os.dataAtualizacao);
   const etapaEmAlerta = diasNaEtapa >= DIAS_LIMITE_ETAPA;
+  const prazoTexto = diasNaEtapa === 0 ? "hoje" : diasNaEtapa === 1 ? "1 dia" : `${diasNaEtapa} dias`;
+
+  // Cor da etapa (tokens por etapa, distintos da marca — ver contraste-feedback.test).
+  const corEtapa = `var(--kx-${os.etapa.toLowerCase()})`;
 
   return (
     <Card
-      className={`group min-w-0 p-4 cursor-pointer transition-all duration-200 border border-border bg-background/90 ${
+      className={`group min-w-0 cursor-pointer rounded-kx-botao border border-kx-painel-borda bg-kx-painel p-3 transition-all duration-200 ${
         isDragging
           ? "rotate-1 scale-[1.01] shadow-2xl ring-2 ring-primary/30"
-          : "hover:shadow-md hover:-translate-y-0.5"
+          : "shadow-[0_1px_2px_rgba(16,32,60,0.05)] hover:-translate-y-0.5 hover:shadow-[0_6px_16px_-10px_rgba(16,32,60,0.35)]"
       }`}
+      style={{ borderTop: `3px solid ${corEtapa}` }}
       onClick={onClick}
     >
-      <div className="space-y-3">
-        {/* Header: Order Number & Status Badge */}
-        <div className="flex items-start justify-between gap-2">
-          <div className="flex items-center gap-2">
-            {semArraste ? null : <GripVertical className="w-4 h-4 text-kx-legenda" />}
-            <h3 className="text-sm font-bold text-kx-texto transition-colors group-hover:text-kx-link">
+      <div className="space-y-2.5">
+        {/* Topo: nº + prazo + menu */}
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-1.5">
+            {semArraste ? null : <GripVertical className="h-4 w-4 shrink-0 text-kx-legenda" aria-hidden="true" />}
+            <span className="text-[13px] font-extrabold tabular-nums text-kx-texto transition-colors group-hover:text-kx-link">
               {os.numeroOS}
-            </h3>
+            </span>
           </div>
-          <div className="flex flex-wrap items-center justify-end gap-1">
-            {os.situacao ? (
-              <PilulaStatus variante="alerta" className="whitespace-nowrap">
-                {ROTULOS_SITUACAO_OS[os.situacao]}
-              </PilulaStatus>
-            ) : null}
-            {os.entregueSemServico ? (
-              <PilulaStatus variante="neutro" className="whitespace-nowrap" title={os.motivoSemServico}>
-                Sem serviço
-              </PilulaStatus>
-            ) : null}
+          <div className="flex shrink-0 items-center gap-1">
+            <span className={`text-[11px] ${etapaEmAlerta ? "font-semibold text-kx-alerta-texto" : "text-kx-legenda"}`}>
+              {prazoTexto}
+            </span>
             {mostrarMenu ? (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
@@ -175,9 +157,7 @@ export function CartaoOS({
                         </DropdownMenuItem>
                       ))}
                       {os.situacao ? (
-                        <DropdownMenuItem onClick={() => onAlterarSituacao(null)}>
-                          Limpar situação
-                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => onAlterarSituacao(null)}>Limpar situação</DropdownMenuItem>
                       ) : null}
                     </>
                   )}
@@ -196,82 +176,50 @@ export function CartaoOS({
           </div>
         </div>
 
-        {os.tecnicos.length > 0 && (
-          <ResumoTecnicosOS tecnicos={os.tecnicos} className="justify-end" />
+        {/* Cliente + aparelho */}
+        <div className="min-w-0">
+          <p className="truncate text-[13px] font-semibold text-kx-texto">{os.nomeCliente}</p>
+          <p className="truncate text-xs text-kx-legenda">
+            {os.equipamento}
+            {os.marca ? ` · ${os.marca}` : ""}
+          </p>
+        </div>
+
+        {/* Situação / etiquetas */}
+        {(os.situacao || os.entregueSemServico || os.ehRetornoGarantia) && (
+          <div className="flex flex-wrap items-center gap-1.5">
+            {os.situacao ? (
+              <PilulaStatus variante="alerta" className="whitespace-nowrap">
+                {ROTULOS_SITUACAO_OS[os.situacao]}
+              </PilulaStatus>
+            ) : null}
+            {os.entregueSemServico ? (
+              <PilulaStatus variante="neutro" className="whitespace-nowrap" title={os.motivoSemServico}>
+                Sem serviço
+              </PilulaStatus>
+            ) : null}
+            {os.ehRetornoGarantia ? <PilulaStatus variante="garantia">Garantia</PilulaStatus> : null}
+            {os.ehRetornoGarantia && os.retornoGarantiaFinalizadoEm ? (
+              <PilulaStatus variante="sucesso">Retorno finalizado</PilulaStatus>
+            ) : null}
+          </div>
         )}
 
-        {/* Client */}
-        <div className="text-sm border-t border-border/60 pt-2">
-          <p className="text-xs text-muted-foreground font-medium mb-1">Cliente</p>
-          <div className="flex items-center gap-2 min-w-0">
-            <span
-              className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/15 text-[10px] font-semibold text-primary"
-              aria-hidden="true"
-            >
-              {iniciais(os.nomeCliente)}
-            </span>
-            <p className="font-medium text-foreground truncate">{os.nomeCliente}</p>
-          </div>
-          {os.ehRetornoGarantia && (
-            <div className="mt-2 flex flex-wrap items-center gap-2">
-              <PilulaStatus variante="garantia">Garantia</PilulaStatus>
-              {os.retornoGarantiaFinalizadoEm && (
-                <PilulaStatus variante="sucesso">Retorno finalizado</PilulaStatus>
-              )}
-              {os.numeroOSOrigemGarantia && (
-                <span className="text-xs text-muted-foreground">Origem: {os.numeroOSOrigemGarantia}</span>
-              )}
-            </div>
+        {/* Rodapé: técnico(s) + valor */}
+        <div className="flex items-center justify-between gap-2 border-t border-kx-painel-borda/70 pt-2.5">
+          {os.tecnicos.length > 0 ? (
+            <ResumoTecnicosOS tecnicos={os.tecnicos} />
+          ) : (
+            <span className="text-[11px] text-kx-legenda">Sem técnico</span>
           )}
+          <span className="text-[13px] font-extrabold tabular-nums text-kx-texto">
+            {os.totalOrcamento > 0 ? formatarMoeda(os.totalOrcamento) : "—"}
+          </span>
         </div>
 
-        {/* Equipment */}
-        <div className="flex items-start gap-2">
-          <Smartphone className="w-4 h-4 text-muted-foreground mt-0.5 flex-shrink-0" />
-          <div className="text-sm flex-1 min-w-0">
-            <p className="text-xs text-muted-foreground font-medium">Equipamento</p>
-            <p className="font-medium text-foreground truncate">
-              {os.equipamento}
-            </p>
-            {os.marca && (
-              <p className="text-xs text-muted-foreground truncate">{os.marca}</p>
-            )}
-            {os.ehRetornoGarantia && os.observacoesInternas && (
-              <p className="text-xs text-muted-foreground truncate" title={os.observacoesInternas}>
-                {os.observacoesInternas}
-              </p>
-            )}
-          </div>
-        </div>
+        {estadoExplicacao ? <p className="text-xs font-medium text-kx-alerta-texto">{estadoExplicacao}</p> : null}
 
-        {/* Budget Value - If Available */}
-        {os.totalOrcamento > 0 && (
-          <div className="flex items-center justify-between p-2 rounded border border-kx-sucesso/30 bg-kx-sucesso-fundo">
-            <div className="flex items-center gap-2">
-              <DollarSign className="w-4 h-4 text-kx-sucesso-texto" />
-              <div>
-                <p className="text-xs text-kx-sucesso-texto font-medium">Orçamento</p>
-                <p className="font-bold text-kx-sucesso-texto text-sm">
-                  {formatarMoeda(os.totalOrcamento)}
-                </p>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Footer: tempo na etapa */}
-        <div
-          className={`flex items-center gap-2 text-xs pt-2 border-t border-border/60 ${
-            etapaEmAlerta ? "font-medium text-kx-alerta" : "text-muted-foreground"
-          }`}
-        >
-          <Clock className="w-3 h-3" />
-          <span>{formatarData(os.dataAtualizacao)}</span>
-          <span aria-hidden="true">·</span>
-          <span>{diasNaEtapa === 0 ? "hoje" : diasNaEtapa === 1 ? "1 dia nesta etapa" : `${diasNaEtapa} dias nesta etapa`}</span>
-        </div>
-
-        {/* Ações rápidas de movimentação */}
+        {/* Ações de movimentação */}
         <div className="flex items-center justify-between gap-2">
           <Button
             type="button"
@@ -299,7 +247,6 @@ export function CartaoOS({
                 onFinalizar?.();
                 return;
               }
-
               onMoverProxima?.();
             }}
             disabled={podeFinalizar ? !onFinalizar : desabilitarMoverProxima}
@@ -309,10 +256,6 @@ export function CartaoOS({
             {!podeFinalizar && <ArrowRight className="ml-2 h-4 w-4 shrink-0" />}
           </Button>
         </div>
-
-        {estadoExplicacao ? (
-          <p className="text-xs font-medium text-kx-alerta">{estadoExplicacao}</p>
-        ) : null}
 
         {onArquivar ? (
           <Button

@@ -41,7 +41,7 @@ import {
 } from "@/app/actions/os";
 import { finalizarRetornoGarantiaOS, type DashboardGarantiasOS, type LinhaGarantiaOS } from "@/app/actions/garantias";
 import { PaginaGarantiasOS } from "@/components/os/garantias/pagina-garantias-os";
-import { ehResgatePendente, ROTULOS_ETAPA_OS } from "@/lib/dominio/os/maquina-estados";
+import { ehResgatePendente } from "@/lib/dominio/os/maquina-estados";
 import { useTemPermissao } from "@/contextos/contexto-permissoes";
 import {
   Search,
@@ -52,14 +52,9 @@ import {
   ArchiveX,
   RotateCcw,
   X,
-  ClipboardList,
-  Wrench,
-  PackageCheck,
-  CheckCircle2,
 } from "lucide-react";
-import { CartaoIndicador } from "@/components/ui/cartao-indicador";
 import { PilulaStatus } from "@/components/ui/pilula-status";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TabelaVazia } from "@/components/ui/table";
 
 interface DashboardOSProps {
@@ -239,7 +234,6 @@ export function DashboardOS({
   // Parte 4: arquivar e um passo administrativo depois da entrega, nao muda se
   // ela aconteceu).
   const ordensEntreguesNaoArquivadas = filteredActiveOrders.filter(ehResgatePendente);
-  const deliveredOrdersCount = ordensEntreguesNaoArquivadas.length + filteredArchivedOrders.length;
 
   const handleSalvarNovaOS = async (dados: DadosNovaOS) => {
     try {
@@ -546,22 +540,64 @@ export function DashboardOS({
     });
 
   return (
-    <div className="w-full space-y-6">
-      {/* Search and Action Bar */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-        <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-kx-legenda" />
-          <Input
-            placeholder="Buscar por nº OS, cliente ou equipamento..."
-            className="pl-10 h-10"
-            value={buscaTexto}
-            onChange={(e) => setBuscaTexto(e.target.value)}
-          />
+    <div className="w-full space-y-4">
+      {/* Cabeçalho (paridade com OS.dc.html): título + contagem, toggle Kanban|Lista e Nova OS. */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-xl font-extrabold tracking-[-0.02em] text-kx-texto">Ordens de serviço</h1>
+          <p className="mt-0.5 text-[13px] text-kx-legenda">
+            {modoVisualizacao === "KANBAN"
+              ? `${filteredActiveOrders.length} em andamento`
+              : modoVisualizacao === "LISTA_FINALIZADAS"
+                ? "Finalizadas e entregues"
+                : "Garantias"}
+          </p>
         </div>
-        <Button onClick={abrirNovaOS} className="h-10 px-6 whitespace-nowrap">
-          <Plus className="w-4 h-4 mr-2" />
-          Nova Ordem de Serviço
-        </Button>
+        <div className="flex flex-wrap items-center gap-2.5">
+          {modoVisualizacao === "KANBAN" ? (
+            <div
+              role="radiogroup"
+              aria-label="Forma de visualizar"
+              className="inline-flex overflow-hidden rounded-kx-botao border border-kx-painel-borda bg-kx-painel text-[13px] font-semibold"
+            >
+              {(
+                [
+                  { valor: "quadro", rotulo: "Kanban", Icone: KanbanSquare },
+                  { valor: "lista", rotulo: "Lista", Icone: ListChecks },
+                ] as const
+              ).map(({ valor, rotulo, Icone }) => (
+                <button
+                  key={valor}
+                  type="button"
+                  role="radio"
+                  aria-checked={visao === valor}
+                  onClick={() => escolherVisao(valor)}
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kx-foco ${
+                    visao === valor ? "bg-kx-primaria text-primary-foreground" : "text-kx-legenda hover:text-kx-texto"
+                  }`}
+                >
+                  <Icone className="h-4 w-4" aria-hidden />
+                  {rotulo}
+                </button>
+              ))}
+            </div>
+          ) : null}
+          <Button onClick={abrirNovaOS} className="whitespace-nowrap rounded-kx-pilula px-5">
+            <Plus className="mr-2 h-4 w-4" />
+            Nova OS
+          </Button>
+        </div>
+      </div>
+
+      {/* Busca sobre a lista já carregada (nº OS, cliente, equipamento). */}
+      <div className="relative">
+        <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-kx-legenda" />
+        <Input
+          placeholder="Buscar por nº OS, cliente ou equipamento..."
+          className="h-10 pl-10"
+          value={buscaTexto}
+          onChange={(e) => setBuscaTexto(e.target.value)}
+        />
       </div>
 
       {/* Abas: Kanban | Finalizadas | Garantia — Excluidas virou filtro (Fase 1C-3, Parte 5) */}
@@ -571,91 +607,14 @@ export function DashboardOS({
           setModoVisualizacao(valor as ModoDaTelaOS);
         }}
       >
-        {/* No celular as tres abas dividem a largura, com rotulo curto: antes a
-            segunda saia cortada da tela. */}
-        <TabsList className="grid w-full grid-cols-3 sm:inline-flex sm:w-auto">
-          <TabsTrigger value="KANBAN" className="px-1 text-[13px] sm:px-3 sm:text-sm">
-            <KanbanSquare className="mr-2 hidden h-4 w-4 sm:block" />
-            Em andamento
-          </TabsTrigger>
-          <TabsTrigger value="LISTA_FINALIZADAS" className="px-1 text-[13px] sm:px-3 sm:text-sm">
-            <ListChecks className="mr-2 hidden h-4 w-4 sm:block" />
-            <span className="sm:hidden">Finalizadas</span>
-            <span className="hidden sm:inline">Finalizadas e Entregues (Lista)</span>
-          </TabsTrigger>
-          <TabsTrigger value="GARANTIA" className="px-1 text-[13px] sm:px-3 sm:text-sm">Garantia</TabsTrigger>
-        </TabsList>
-
-        {/* Statistics Cards - segue as 4 etapas (Fase 1C-3, Parte 4). No celular
-            somem: o quadro de celular ja mostra a contagem de cada etapa nos
-            botoes de escolher a etapa, e os quatro cartoes ocupavam a tela. */}
-        <div className="mt-kx-4 hidden grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-kx-4 md:grid">
-          <CartaoIndicador
-            variante="alerta"
-            titulo={ROTULOS_ETAPA_OS.ORCAMENTO}
-            valor={filteredActiveOrders.filter((o) => o.etapa === "ORCAMENTO").length}
-            icone={<ClipboardList />}
-          />
-          <CartaoIndicador
-            variante="azul"
-            titulo={ROTULOS_ETAPA_OS.CONSERTO}
-            valor={filteredActiveOrders.filter((o) => o.etapa === "CONSERTO").length}
-            icone={<Wrench />}
-          />
-          <CartaoIndicador
-            variante="sucesso"
-            titulo={ROTULOS_ETAPA_OS.PRONTO}
-            valor={filteredActiveOrders.filter((o) => o.etapa === "PRONTO").length}
-            icone={<PackageCheck />}
-          />
-          <CartaoIndicador
-            variante="entregue"
-            titulo={ROTULOS_ETAPA_OS.ENTREGUE}
-            valor={deliveredOrdersCount}
-            icone={<CheckCircle2 />}
-          />
-        </div>
+        {/* As abas (Em andamento / Finalizadas / Garantia) vivem na faixa do
+            shell (AbasTrabalho), que navega por ?modo= — a tela se alinha a ele
+            (ver modo-da-tela.ts). Aqui não repetimos a barra de abas. */}
 
         {/* Conteúdo da aba ativa */}
         <Card className="mt-kx-4 border border-kx-painel-borda bg-kx-cartao overflow-hidden">
           <div className="p-3 sm:p-6">
             <TabsContent value="KANBAN" className="mt-0">
-              <div className="mb-4 flex flex-wrap items-center justify-between gap-3 sm:mb-6">
-                <h2 className="text-lg sm:text-xl font-bold text-kx-texto">
-                  <span className="sm:hidden">Em andamento</span>
-                  <span className="hidden sm:inline">Ordens de Serviço em andamento</span>
-                </h2>
-                {/* Quadro ou lista — cada pessoa acompanha do jeito que prefere. */}
-                <div
-                  role="radiogroup"
-                  aria-label="Forma de visualizar"
-                  className="inline-flex rounded-kx-botao border border-kx-painel-borda bg-kx-superficie p-1"
-                >
-                  {(
-                    [
-                      { valor: "quadro", rotulo: "Quadro", Icone: KanbanSquare },
-                      { valor: "lista", rotulo: "Lista", Icone: ListChecks },
-                    ] as const
-                  ).map(({ valor, rotulo, Icone }) => (
-                    <button
-                      key={valor}
-                      type="button"
-                      role="radio"
-                      aria-checked={visao === valor}
-                      onClick={() => escolherVisao(valor)}
-                      className={`inline-flex items-center gap-1.5 rounded-kx-botao px-3 py-1.5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kx-foco ${
-                        visao === valor
-                          ? "bg-kx-primaria text-primary-foreground"
-                          : "text-kx-texto-2 hover:text-kx-texto"
-                      }`}
-                    >
-                      <Icone className="h-4 w-4" aria-hidden />
-                      {rotulo}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
               {filteredActiveOrders.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-16 text-center">
                   <AlertCircle className="w-12 h-12 text-kx-legenda mb-4" />
