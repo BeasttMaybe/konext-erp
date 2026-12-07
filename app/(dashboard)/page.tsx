@@ -1,82 +1,51 @@
+import Link from "next/link";
+import { Plus } from "lucide-react";
+
 import { obterConfiguracoes } from "@/app/actions/configuracoes";
 import {
   obterFaturamentoHomeSeguro,
   obterPainelOperacionalHomeSeguro,
-  type PeriodoDashboard,
 } from "@/app/actions/dashboard";
-import { dataDeCalendario } from "@/lib/datas";
-import { validarIntervalo } from "@/lib/filtro-periodo";
 import { exigirContextoTenant } from "@/lib/tenant/exigir-contexto-tenant";
 import { temPermissao } from "@/lib/auth/permissoes";
-import { CabecalhoDashboard } from "@/components/dashboard/cabecalho-dashboard";
-import { KpisHome } from "@/components/dashboard/kpis-home";
-import { GraficoReceita } from "@/components/dashboard/grafico-receita";
-import { FluxoOs } from "@/components/dashboard/fluxo-os";
-import { MovimentacoesHome } from "@/components/dashboard/movimentacoes-home";
-import { MetasHome } from "@/components/dashboard/metas-home";
-import { PendenciasHome } from "@/components/dashboard/pendencias-home";
-import { PrimeirosPassos } from "@/components/dashboard/primeiros-passos";
-import { AgendaHome } from "@/components/dashboard/agenda-home";
-import { obterProximosDaAgenda } from "@/app/actions/agenda";
 import { primeirosPassosDaLoja } from "@/lib/primeiros-passos-da-loja";
+import { Button } from "@/components/ui/button";
+import { KpisHome } from "@/components/dashboard/kpis-home";
+import { MovimentacoesHome } from "@/components/dashboard/movimentacoes-home";
+import { PrimeirosPassos } from "@/components/dashboard/primeiros-passos";
+import {
+  ComposicaoVendas,
+  FluxoCaixaBarras,
+  RankingTecnicos,
+} from "@/components/dashboard/paineis-home";
 
 export const dynamic = "force-dynamic";
 
-function normalizarPeriodo(valor: string | string[] | undefined): PeriodoDashboard {
-  const bruto = Array.isArray(valor) ? valor[0] : valor;
-
-  if (bruto === "7d" || bruto === "30d" || bruto === "mes" || bruto === "custom") {
-    return bruto;
-  }
-
-  return "hoje";
+function rotuloDia(diaIso: string): string {
+  const data = new Date(diaIso);
+  if (Number.isNaN(data.getTime())) return diaIso.slice(-5);
+  return data
+    .toLocaleDateString("pt-BR", { weekday: "short" })
+    .replace(".", "")
+    .replace(/^\w/, (c) => c.toUpperCase());
 }
-
-function obterParamUnico(valor: string | string[] | undefined): string | undefined {
-  return Array.isArray(valor) ? valor[0] : valor;
-}
-
-type PropsPaginaDashboard = {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
-};
 
 /**
- * Home operacional (Fase 3-2A): "o que está na minha bancada hoje?" —
- * profundidade financeira (DRE, orçamento, saldo) mora em `/financeiro`.
- * O painel operacional é sempre buscado; o faturamento só quando o contexto
- * tem `dashboard.financeiro` — sem essa permissão, a home nunca fica cinza,
- * só omite o card de Faturamento, o gráfico de receita e as pendências
- * financeiras.
+ * Home operacional (redesenho dez/2026, paridade com o Claude Design): saudação
+ * + Nova OS, 4 KPIs (Faturamento do mês, OS abertas, Ticket médio, A receber),
+ * fluxo em barras + composição de vendas em rosca, e OS recentes + ranking de
+ * técnicos. O período é o MÊS (Faturamento do mês). Sem `dashboard.financeiro`
+ * a home nunca fica cinza: Faturamento/A receber/rosca/barras somem e os KPIs
+ * viram operacionais.
  */
-export default async function PaginaDashboard({ searchParams }: PropsPaginaDashboard) {
-  const query = await searchParams;
-  const periodo = normalizarPeriodo(query.periodo);
-
+export default async function PaginaDashboard() {
   const contexto = await exigirContextoTenant();
   const temFinanceiro = temPermissao(contexto, "dashboard.financeiro");
 
-  // Pill "Personalizado" (Fase 2A-1, `FiltroPeriodo`) — só tem efeito quando
-  // periodo === "custom" E os dois lados (inicio/fim) são datas válidas;
-  // caso contrário `resolverIntervaloPeriodo` (app/actions/dashboard.ts) cai
-  // no mesmo intervalo de "hoje", nunca fica sem janela.
-  const inicioCustomTexto = obterParamUnico(query.inicio);
-  const fimCustomTexto = obterParamUnico(query.fim);
-  const inicioCustom = inicioCustomTexto ? dataDeCalendario(inicioCustomTexto) : null;
-  const fimCustom = fimCustomTexto ? dataDeCalendario(fimCustomTexto) : null;
-  const intervaloCustom =
-    inicioCustom && fimCustom && validarIntervalo(inicioCustom, fimCustom).valido
-      ? { inicio: inicioCustom, fim: fimCustom }
-      : undefined;
-
-  const [resultadoOperacional, resultadoFaturamento, configuracoes, agenda] = await Promise.all([
-    obterPainelOperacionalHomeSeguro(periodo, intervaloCustom),
-    temFinanceiro ? obterFaturamentoHomeSeguro(periodo, intervaloCustom) : Promise.resolve(null),
+  const [resultadoOperacional, resultadoFaturamento, configuracoes] = await Promise.all([
+    obterPainelOperacionalHomeSeguro("mes"),
+    temFinanceiro ? obterFaturamentoHomeSeguro("mes") : Promise.resolve(null),
     obterConfiguracoes(),
-    // A agenda nunca derruba a home.
-    obterProximosDaAgenda(6).catch((erro) => {
-      console.error("[dashboard] agenda", erro instanceof Error ? erro.message : erro);
-      return null;
-    }),
   ]);
 
   if (!resultadoOperacional.sucesso) {
@@ -90,57 +59,124 @@ export default async function PaginaDashboard({ searchParams }: PropsPaginaDashb
     );
   }
 
-  // So para quem configura a loja: os passos levam a telas de administracao.
-  const passos = temPermissao(contexto, "configuracoes.empresa") ? await primeirosPassosDaLoja(contexto, configuracoes) : null;
+  const passos = temPermissao(contexto, "configuracoes.empresa")
+    ? await primeirosPassosDaLoja(contexto, configuracoes)
+    : null;
 
   const painel = resultadoOperacional.dados;
   const faturamento = resultadoFaturamento?.sucesso ? resultadoFaturamento.dados : null;
-  const erroFaturamento = resultadoFaturamento && !resultadoFaturamento.sucesso ? resultadoFaturamento.erro : null;
 
-  const pendencias = [...painel.pendencias, ...(faturamento?.pendenciasFinanceiras ?? [])];
+  const quantidadeEtapa = (etapa: string) =>
+    painel.fluxoEtapas.find((linha) => linha.etapa === etapa)?.quantidade ?? 0;
+  const emOrcamento = quantidadeEtapa("ORCAMENTO");
+  const emConserto = quantidadeEtapa("CONSERTO");
+
+  const serie = faturamento?.serie ?? [];
+  const serieBarras = serie.map((dia) => ({ rotulo: rotuloDia(dia.dia), valor: dia.servicos + dia.produtos }));
+  const servicosTotal = serie.reduce((soma, dia) => soma + dia.servicos, 0);
+  const produtosTotal = serie.reduce((soma, dia) => soma + dia.produtos, 0);
+
+  // A receber (próximos 7 dias) e vencidas — leitura direta, defensiva.
+  let aReceber7Dias = 0;
+  let vencidasQuantidade = 0;
+  let vencidasValor = 0;
+  if (temFinanceiro) {
+    try {
+      const agora = new Date();
+      const em7Dias = new Date(agora.getTime() + 7 * 86_400_000);
+      // Mesma noção de "em aberto" do módulo do dashboard (STATUS_CONTA_PENDENTE).
+      const emAberto = ["PENDENTE", "ATRASADO", "RENEGOCIADO"] as const;
+      const [receber, vencidas] = await Promise.all([
+        contexto.prisma.contaReceber.aggregate({
+          _sum: { valor: true },
+          where: { status: { in: [...emAberto] }, dataVencimento: { gte: agora, lte: em7Dias } },
+        }),
+        contexto.prisma.contaReceber.aggregate({
+          _sum: { valor: true },
+          _count: true,
+          where: { status: { in: [...emAberto] }, dataVencimento: { lt: agora } },
+        }),
+      ]);
+      aReceber7Dias = Number(receber._sum.valor ?? 0);
+      vencidasValor = Number(vencidas._sum.valor ?? 0);
+      vencidasQuantidade = vencidas._count;
+    } catch (erro) {
+      console.error("[dashboard] a receber", erro instanceof Error ? erro.message : erro);
+    }
+  }
+
+  // Ranking de técnicos por nº de OS nos últimos 30 dias — defensivo.
+  let ranking: Array<{ nome: string; quantidade: number }> = [];
+  try {
+    const trintaDiasAtras = new Date(Date.now() - 30 * 86_400_000);
+    const bruto = await contexto.prisma.tecnicoOS.groupBy({
+      by: ["usuarioId"],
+      where: { os: { excluidaEm: null, criadoEm: { gte: trintaDiasAtras } } },
+      _count: { osId: true },
+      orderBy: { _count: { osId: "desc" } },
+      take: 4,
+    });
+    if (bruto.length > 0) {
+      const usuarios = await contexto.prisma.usuario.findMany({
+        where: { id: { in: bruto.map((linha) => linha.usuarioId) } },
+        select: { id: true, nome: true },
+      });
+      const nomePorId = new Map(usuarios.map((usuario) => [usuario.id, usuario.nome]));
+      ranking = bruto.map((linha) => ({
+        nome: nomePorId.get(linha.usuarioId) ?? "Técnico",
+        quantidade: linha._count.osId,
+      }));
+    }
+  } catch (erro) {
+    console.error("[dashboard] ranking", erro instanceof Error ? erro.message : erro);
+  }
+
+  const dataHoje = new Date().toLocaleDateString("pt-BR", { day: "2-digit", month: "long" });
 
   return (
     <div className="space-y-kx-4 py-3">
-      <CabecalhoDashboard
-        empresa={configuracoes.nomeFantasia}
-        periodo={painel.periodo}
-        fusoHorario={contexto.fusoHorario}
-      />
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-xl font-extrabold tracking-tight text-kx-texto sm:text-2xl">Olá 👋</h1>
+          <p className="mt-1 text-sm text-kx-legenda">
+            Resumo da {configuracoes.nomeFantasia || "loja"} — {dataHoje}
+          </p>
+        </div>
+        <Button asChild>
+          <Link href="/os/nova">
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            Nova OS
+          </Link>
+        </Button>
+      </div>
 
       {passos ? <PrimeirosPassos passos={passos} /> : null}
 
-      <PendenciasHome itens={pendencias} />
-
       <KpisHome
         temFinanceiro={temFinanceiro}
-        faturamento={faturamento}
-        fluxoEtapas={painel.fluxoEtapas}
+        faturamentoValor={faturamento?.comparativo.valor ?? null}
+        faturamentoTrend={faturamento?.comparativo.variacaoPercentual ?? null}
+        margemLiquidaPercentual={faturamento?.margemLiquidaPercentual ?? null}
+        osAbertas={emOrcamento + emConserto}
+        emOrcamento={emOrcamento}
+        emConserto={emConserto}
         ticketMedioOS={painel.operacao.ticketMedioOS}
-        prontasAguardandoRetirada={painel.operacao.prontasAguardandoRetirada}
-        garantia={painel.operacao.garantia}
+        vendasNoPeriodo={0}
+        aReceber7Dias={aReceber7Dias}
+        vencidasQuantidade={vencidasQuantidade}
+        vencidasValor={vencidasValor}
       />
 
       {temFinanceiro ? (
         <div className="grid grid-cols-1 items-start gap-kx-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-          {faturamento ? (
-            <GraficoReceita serie={faturamento.serie} margemLiquidaPercentual={faturamento.margemLiquidaPercentual} />
-          ) : (
-            <div className="flex min-h-[200px] items-center justify-center rounded-kx-cartao border border-kx-erro-borda bg-kx-erro-fundo p-kx-4 text-center text-sm text-kx-erro-texto">
-              {erroFaturamento ?? "Não foi possível carregar os indicadores financeiros."}
-            </div>
-          )}
-          <FluxoOs fluxoEtapas={painel.fluxoEtapas} />
+          <FluxoCaixaBarras serie={serieBarras} />
+          <ComposicaoVendas servicos={servicosTotal} produtos={produtosTotal} />
         </div>
-      ) : (
-        <FluxoOs fluxoEtapas={painel.fluxoEtapas} />
-      )}
+      ) : null}
 
       <div className="grid grid-cols-1 items-start gap-kx-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <MovimentacoesHome itens={painel.ultimasMovimentacoes} />
-        <div className="flex flex-col gap-kx-4">
-          {agenda ? <AgendaHome hoje={agenda.hoje} eventos={agenda.eventos} /> : null}
-          {painel.metasResumo ? <MetasHome resumo={painel.metasResumo} /> : null}
-        </div>
+        <RankingTecnicos itens={ranking} />
       </div>
     </div>
   );
