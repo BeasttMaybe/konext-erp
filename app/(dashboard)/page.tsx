@@ -115,6 +115,7 @@ export default async function PaginaDashboard({ searchParams }: PropsPaginaDashb
         temFinanceiro={temFinanceiro}
         faturamento={faturamento}
         fluxoEtapas={painel.fluxoEtapas}
+        ticketMedioOS={painel.operacao.ticketMedioOS}
         prontasAguardandoRetirada={painel.operacao.prontasAguardandoRetirada}
         garantia={painel.operacao.garantia}
       />
