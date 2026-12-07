@@ -10,6 +10,7 @@ import { exigirContextoTenant } from "@/lib/tenant/exigir-contexto-tenant";
 import { temPermissao } from "@/lib/auth/permissoes";
 import { primeirosPassosDaLoja } from "@/lib/primeiros-passos-da-loja";
 import { KpisHome } from "@/components/dashboard/kpis-home";
+import { CaixaHome } from "@/components/dashboard/caixa-home";
 import { MovimentacoesHome } from "@/components/dashboard/movimentacoes-home";
 import { PrimeirosPassos } from "@/components/dashboard/primeiros-passos";
 import {
@@ -166,7 +167,10 @@ export default async function PaginaDashboard() {
       {temFinanceiro ? (
         <div className="grid grid-cols-1 items-start gap-3.5 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
           <FluxoCaixaBarras serie={serieBarras} />
-          <ComposicaoVendas servicos={servicosTotal} produtos={produtosTotal} />
+          <div className="flex min-w-0 flex-col gap-3.5">
+            <ComposicaoVendas servicos={servicosTotal} produtos={produtosTotal} />
+            <CaixaHome />
+          </div>
         </div>
       ) : null}
 
