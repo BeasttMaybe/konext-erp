@@ -562,7 +562,7 @@ export function TabuleiroKanban({
 
   return (
       <DragDropContext onDragStart={aoIniciarDrag} onDragEnd={aoFinalizarDrag}>
-        <div className="flex min-h-[420px] gap-4 overflow-x-auto pb-4">
+        <div className="flex items-start gap-4 overflow-x-auto pb-4">
         {COLUNAS_DO_QUADRO.map((etapa) => {
           const ordensFiltradas = ordensDaColuna(ordensPorEtapa, etapa);
           const configuracao = configuracaoEtapa[etapa];
@@ -573,7 +573,7 @@ export function TabuleiroKanban({
             <Droppable key={etapa} droppableId={etapa} isDropDisabled={colunaBloqueada(etapa)}>
               {(dropProvided, dropSnapshot) => (
                 <div
-                  className={`flex max-h-[640px] min-w-[290px] flex-1 flex-col overflow-hidden rounded-kx-cartao border border-kx-painel-borda bg-kx-superficie transition-all ${
+                  className={`flex max-h-[640px] min-w-[290px] flex-1 flex-col overflow-hidden rounded-[14px] border border-kx-painel-borda bg-kx-superficie transition-all ${
                     dropSnapshot.isDraggingOver ? "ring-2 ring-primary/30 shadow-lg" : ""
                   } ${colunaBloqueada(etapa) ? "opacity-40 saturate-50" : ""}`}
                   title={colunaBloqueada(etapa) ? "Etapa indisponível para esta OS" : undefined}
@@ -591,11 +591,8 @@ export function TabuleiroKanban({
                     dropProvided={dropProvided}
                     dropSnapshot={dropSnapshot}
                     vazio={
-                      <div className="flex min-h-40 items-center justify-center rounded-kx-cartao border border-dashed border-border/70 bg-background/60 px-4 text-center">
-                        <div className="space-y-2">
-                          <p className="text-sm font-medium text-foreground">Sem ordens de serviço</p>
-                          <p className="text-xs text-muted-foreground">Solte um card aqui para atualizar a etapa.</p>
-                        </div>
+                      <div className="rounded-kx-botao border border-dashed border-kx-painel-borda px-3 py-6 text-center text-xs text-kx-legenda">
+                        Solte um card aqui
                       </div>
                     }
                     renderizarCartao={(os, index) => {

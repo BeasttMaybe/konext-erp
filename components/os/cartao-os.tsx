@@ -219,7 +219,10 @@ export function CartaoOS({
 
         {estadoExplicacao ? <p className="text-xs font-medium text-kx-alerta-texto">{estadoExplicacao}</p> : null}
 
-        {/* Ações de movimentação */}
+        {/* Ações: card limpo em repouso (como o mockup); no desktop aparecem no
+            hover, no celular (semArraste) ficam sempre visíveis. */}
+        <div className={semArraste ? "space-y-2" : "hidden space-y-2 group-hover:block"}>
+        {/* Movimentação */}
         <div className="flex items-center justify-between gap-2">
           <Button
             type="button"
@@ -302,6 +305,7 @@ export function CartaoOS({
             Reabrir OS
           </Button>
         ) : null}
+        </div>
       </div>
 
       {podeEditarTecnicos && (

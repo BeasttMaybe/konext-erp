@@ -9,7 +9,6 @@ import { ListaOSEmAndamento } from "./lista-os-em-andamento";
 import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { FiltroPeriodoPagina } from "@/components/ui/filtro-periodo-pagina";
 import { calcularPresetEsteMes, validarIntervalo } from "@/lib/filtro-periodo";
 import { dataDeCalendario, fimDoDia, FUSO_HORARIO_PADRAO, inicioDoDia } from "@/lib/datas";
@@ -611,9 +610,10 @@ export function DashboardOS({
             shell (AbasTrabalho), que navega por ?modo= — a tela se alinha a ele
             (ver modo-da-tela.ts). Aqui não repetimos a barra de abas. */}
 
-        {/* Conteúdo da aba ativa */}
-        <Card className="mt-kx-4 border border-kx-painel-borda bg-kx-cartao overflow-hidden">
-          <div className="p-3 sm:p-6">
+        {/* Conteúdo da aba ativa. Sem card externo no quadro: as colunas ficam
+            direto sobre o fundo, como no mockup. As tabelas (Finalizadas/
+            Garantia) já têm a própria moldura. */}
+        <div className="mt-4">
             <TabsContent value="KANBAN" className="mt-0">
               {filteredActiveOrders.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-16 text-center">
@@ -846,8 +846,7 @@ export function DashboardOS({
                 erroInicial={erroGarantiasInicial}
               />
             </TabsContent>
-          </div>
-        </Card>
+        </div>
       </Tabs>
 
       <ModalTermoGerado termo={termoGerado} aoFechar={() => setTermoGerado(null)} />
