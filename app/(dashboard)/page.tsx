@@ -21,15 +21,6 @@ import {
 
 export const dynamic = "force-dynamic";
 
-function rotuloDia(diaIso: string): string {
-  const data = new Date(diaIso);
-  if (Number.isNaN(data.getTime())) return diaIso.slice(-5);
-  return data
-    .toLocaleDateString("pt-BR", { weekday: "short" })
-    .replace(".", "")
-    .replace(/^\w/, (c) => c.toUpperCase());
-}
-
 /**
  * Home operacional (redesenho dez/2026, paridade com o Claude Design): saudação
  * + Nova OS, 4 KPIs (Faturamento do mês, OS abertas, Ticket médio, A receber),
@@ -72,7 +63,7 @@ export default async function PaginaDashboard() {
   const emConserto = quantidadeEtapa("CONSERTO");
 
   const serie = faturamento?.serie ?? [];
-  const serieBarras = serie.map((dia) => ({ rotulo: rotuloDia(dia.dia), valor: dia.servicos + dia.produtos }));
+  const serieBarras = serie.map((dia) => ({ rotulo: dia.dia, valor: dia.servicos + dia.produtos }));
   const servicosTotal = serie.reduce((soma, dia) => soma + dia.servicos, 0);
   const produtosTotal = serie.reduce((soma, dia) => soma + dia.produtos, 0);
 
