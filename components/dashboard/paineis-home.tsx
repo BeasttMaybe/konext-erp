@@ -16,18 +16,20 @@ export function FluxoCaixaBarras({ serie }: { serie: Array<{ rotulo: string; val
   return (
     <Painel className="min-w-0">
       <CabecalhoCard titulo="Fluxo de caixa · últimos dias" />
-      <div className="flex h-[170px] items-end gap-3 px-kx-2 pb-kx-3 sm:gap-4">
+      <div className="flex items-end gap-3 px-kx-2 pb-kx-3 sm:gap-4">
         {ultimos.length === 0 ? (
-          <div className="flex h-full w-full items-center justify-center text-sm text-kx-legenda">
+          <div className="flex h-[150px] w-full items-center justify-center text-sm text-kx-legenda">
             Sem movimento no período.
           </div>
         ) : (
           ultimos.map((dia) => (
             <div key={dia.rotulo} className="flex min-w-0 flex-1 flex-col items-center gap-2">
-              <div className="flex w-full flex-1 items-end justify-center">
+              {/* Trilho com altura DEFINIDA: sem isso o `height` em % da barra
+                  não resolve (percentual precisa de altura concreta no pai). */}
+              <div className="flex h-[150px] w-full items-end justify-center">
                 <div
                   className="w-full max-w-[34px] rounded-t-kx-botao bg-kx-primaria"
-                  style={{ height: `${Math.max(3, Math.round((dia.valor / maximo) * 100))}%` }}
+                  style={{ height: `${Math.max(2, Math.round((dia.valor / maximo) * 100))}%` }}
                 />
               </div>
               <span className="text-[11px] text-kx-legenda">{dia.rotulo}</span>
