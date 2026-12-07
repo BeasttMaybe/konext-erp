@@ -9,7 +9,6 @@ import {
 import { exigirContextoTenant } from "@/lib/tenant/exigir-contexto-tenant";
 import { temPermissao } from "@/lib/auth/permissoes";
 import { primeirosPassosDaLoja } from "@/lib/primeiros-passos-da-loja";
-import { Button } from "@/components/ui/button";
 import { KpisHome } from "@/components/dashboard/kpis-home";
 import { MovimentacoesHome } from "@/components/dashboard/movimentacoes-home";
 import { PrimeirosPassos } from "@/components/dashboard/primeiros-passos";
@@ -122,23 +121,30 @@ export default async function PaginaDashboard() {
     console.error("[dashboard] ranking", erro instanceof Error ? erro.message : erro);
   }
 
-  const dataHoje = new Date().toLocaleDateString("pt-BR", { day: "2-digit", month: "long" });
+  const agora = new Date();
+  const dataHoje = agora.toLocaleDateString("pt-BR", { day: "2-digit", month: "long" });
+  const mesAnteriorNome = new Date(agora.getFullYear(), agora.getMonth() - 1, 1).toLocaleDateString("pt-BR", {
+    month: "long",
+  });
+  const primeiroNome = contexto.usuarioOperacional.nome?.trim().split(/\s+/)[0] ?? "";
 
   return (
-    <div className="space-y-kx-4 py-3">
+    <div className="space-y-[18px] py-3">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-xl font-extrabold tracking-tight text-kx-texto sm:text-2xl">Olá 👋</h1>
-          <p className="mt-1 text-sm text-kx-legenda">
-            Resumo da {configuracoes.nomeFantasia || "loja"} — {dataHoje}
-          </p>
+          <h1 className="text-[22px] font-extrabold tracking-[-0.02em] text-kx-texto">
+            Olá{primeiroNome ? `, ${primeiroNome}` : ""} 👋
+          </h1>
+          <p className="mt-1 text-[13px] text-kx-legenda">Resumo da loja — hoje, {dataHoje}</p>
         </div>
-        <Button asChild>
-          <Link href="/os/nova">
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            Nova OS
-          </Link>
-        </Button>
+        <Link
+          href="/os/nova"
+          className="inline-flex items-center gap-2 rounded-kx-pilula px-5 py-2.5 text-[13px] font-bold text-kx-shell-acento-texto shadow-[0_8px_18px_-8px_var(--kx-primaria)] transition-opacity hover:opacity-90"
+          style={{ background: "var(--kx-grad-azul)" }}
+        >
+          <Plus className="h-4 w-4" aria-hidden="true" />
+          Nova OS
+        </Link>
       </div>
 
       {passos ? <PrimeirosPassos passos={passos} /> : null}
@@ -147,25 +153,24 @@ export default async function PaginaDashboard() {
         temFinanceiro={temFinanceiro}
         faturamentoValor={faturamento?.comparativo.valor ?? null}
         faturamentoTrend={faturamento?.comparativo.variacaoPercentual ?? null}
-        margemLiquidaPercentual={faturamento?.margemLiquidaPercentual ?? null}
+        mesAnteriorNome={mesAnteriorNome}
         osAbertas={emOrcamento + emConserto}
         emOrcamento={emOrcamento}
         emConserto={emConserto}
         ticketMedioOS={painel.operacao.ticketMedioOS}
-        vendasNoPeriodo={0}
         aReceber7Dias={aReceber7Dias}
         vencidasQuantidade={vencidasQuantidade}
         vencidasValor={vencidasValor}
       />
 
       {temFinanceiro ? (
-        <div className="grid grid-cols-1 items-start gap-kx-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        <div className="grid grid-cols-1 items-start gap-3.5 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
           <FluxoCaixaBarras serie={serieBarras} />
           <ComposicaoVendas servicos={servicosTotal} produtos={produtosTotal} />
         </div>
       ) : null}
 
-      <div className="grid grid-cols-1 items-start gap-kx-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 items-start gap-3.5 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <MovimentacoesHome itens={painel.ultimasMovimentacoes} />
         <RankingTecnicos itens={ranking} />
       </div>

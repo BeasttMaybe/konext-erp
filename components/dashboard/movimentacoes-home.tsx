@@ -1,7 +1,5 @@
 import Link from "next/link";
 import type { LinhaMovimentacaoHome } from "@/app/actions/dashboard";
-import { Painel } from "@/components/ui/painel";
-import { CabecalhoCard } from "./cabecalho-card";
 import { PilulaStatus } from "@/components/ui/pilula-status";
 import {
   Table,
@@ -23,15 +21,15 @@ const COLUNAS = 5;
 /** Últimas movimentações (Fase 3-2A) — OS + PDV, sempre visível independente de `dashboard.financeiro`. */
 export function MovimentacoesHome({ itens }: MovimentacoesHomeProps) {
   return (
-    <Painel>
-      <CabecalhoCard
-        titulo="Últimas movimentações"
-        acao={
-          <Link href="/os?modo=kanban" className="hover:text-kx-texto">
-            Ver OS ↗
-          </Link>
-        }
-      />
+    <div className="min-w-0 overflow-hidden rounded-kx-cartao border border-kx-painel-borda bg-kx-painel shadow-[0_1px_2px_rgba(16,32,60,0.05)]">
+      <div className="flex items-center justify-between px-[18px] py-4">
+        <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-kx-legenda">
+          Últimas movimentações
+        </span>
+        <Link href="/os?modo=kanban" className="text-xs font-semibold text-kx-link hover:underline">
+          Ver todas
+        </Link>
+      </div>
 
       {/* Celular: uma linha por movimentacao (referencia + cliente a esquerda,
           valor e status a direita), tocavel. Cinco colunas nao cabiam. */}
@@ -96,6 +94,6 @@ export function MovimentacoesHome({ itens }: MovimentacoesHomeProps) {
           </TableBody>
         </Table>
       </div>
-    </Painel>
+    </div>
   );
 }
