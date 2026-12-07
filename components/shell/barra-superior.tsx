@@ -20,7 +20,6 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { SinoNotificacoes } from "@/components/layout/sino-notificacoes";
 import { GavetaLateralMobile } from "./gaveta-lateral-mobile";
-import { StatusCaixa } from "./status-caixa";
 import { BotaoLerQrDaOS } from "./botao-ler-qr-os";
 
 const PERMISSOES_CONFIGURACOES = ["configuracoes.empresa", "configuracoes.sistema", "configuracoes.usuarios"] as const;
@@ -135,9 +134,6 @@ export function BarraSuperior({ onAbrirBusca }: { onAbrirBusca: () => void }) {
             </span>
           )}
           <BotaoLerQrDaOS />
-          <div className="hidden xl:block">
-            <StatusCaixa />
-          </div>
           {montado && (
             <Button
               variant="ghost"
