@@ -3,7 +3,7 @@
 import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Moon, Search, Sun } from "lucide-react";
+import { Calendar, Moon, Search, Sun } from "lucide-react";
 import { usePerfilDaMoldura } from "@/contextos/contexto-perfil";
 import { logout } from "@/app/actions/auth";
 import { useTheme } from "@/components/provedores/provedor-tema";
@@ -24,6 +24,13 @@ import { StatusCaixa } from "./status-caixa";
 import { BotaoLerQrDaOS } from "./botao-ler-qr-os";
 
 const PERMISSOES_CONFIGURACOES = ["configuracoes.empresa", "configuracoes.sistema", "configuracoes.usuarios"] as const;
+
+/** Rótulo do período atual para o chip do cabeçalho: "Dezembro / 2026". */
+function mesEAnoAtual(): string {
+  const agora = new Date();
+  const mes = agora.toLocaleDateString("pt-BR", { month: "long" });
+  return `${mes.charAt(0).toUpperCase()}${mes.slice(1)} / ${agora.getFullYear()}`;
+}
 
 function iniciaisDoNome(nome: string): string {
   const partes = nome.trim().split(/\s+/).filter(Boolean);
@@ -121,6 +128,12 @@ export function BarraSuperior({ onAbrirBusca }: { onAbrirBusca: () => void }) {
         </button>
 
         <div className="ml-auto flex shrink-0 items-center gap-1">
+          {montado && (
+            <span className="mr-1 hidden items-center gap-2 rounded-xl border border-kx-shell-campo-borda bg-kx-shell-campo px-3 py-2 text-[13px] font-semibold text-kx-shell-texto lg:flex">
+              <Calendar className="h-4 w-4 text-kx-shell-dim" aria-hidden="true" />
+              {mesEAnoAtual()}
+            </span>
+          )}
           <BotaoLerQrDaOS />
           <div className="hidden xl:block">
             <StatusCaixa />
