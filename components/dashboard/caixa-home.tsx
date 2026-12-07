@@ -80,7 +80,7 @@ export function CaixaHome() {
 
       <div className="mt-3 flex items-center gap-3">
         <span
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-kx-botao text-kx-primaria"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-kx-botao text-kx-destaque"
           style={{ background: "color-mix(in srgb, var(--kx-primaria) 12%, var(--kx-painel))" }}
         >
           <Wallet className="h-5 w-5" aria-hidden="true" />
