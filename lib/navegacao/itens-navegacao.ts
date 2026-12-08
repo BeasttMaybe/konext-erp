@@ -74,6 +74,7 @@ export const ITENS_NAVEGACAO: readonly ItemNavegacao[] = [
       // sairam por decisao do dono: o CRM dele e cadastro de cliente e
       // proposta, nao pipeline comercial.
       { label: "Clientes", path: "/crm" },
+      { label: "Fornecedores", path: "/crm?papel=fornecedor" },
       { label: "Propostas", path: "/crm/propostas" },
     ],
   },

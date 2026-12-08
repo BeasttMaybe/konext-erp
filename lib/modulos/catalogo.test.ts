@@ -79,7 +79,10 @@ describe("catalogo de modulos", () => {
     expect(caminhos).not.toContain("/estoque");
     expect(caminhos).not.toContain("/pdv");
     expect(caminhos).toContain("/crm");
-    expect(menu.find((i) => i.path === "/crm")?.filhos?.map((f) => f.path)).toEqual(["/crm"]);
+    expect(menu.find((i) => i.path === "/crm")?.filhos?.map((f) => f.path)).toEqual([
+      "/crm",
+      "/crm?papel=fornecedor",
+    ]);
     expect(itensDaNavegacao(resolverModulosAtivos([])).length).toBe(ITENS_NAVEGACAO.length);
   });
 });

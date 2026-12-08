@@ -1,14 +1,10 @@
 "use client";
 
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
-import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
-  Building2,
-  CalendarPlus,
   ChevronRight,
   Eye,
-  Filter,
   MoreHorizontal,
   Plus,
   Search,
@@ -16,7 +12,6 @@ import {
   Trash2,
   UserX,
   UserPlus,
-  Users,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -181,6 +176,13 @@ function mapClientRecord(client: {
   };
 }
 
+function iniciaisNome(nome: string): string {
+  const partes = nome.trim().split(/\s+/).filter(Boolean);
+  if (partes.length === 0) return "?";
+  if (partes.length === 1) return partes[0].slice(0, 2).toUpperCase();
+  return `${partes[0][0]}${partes[partes.length - 1][0]}`.toUpperCase();
+}
+
 function SkeletonContacts() {
   return (
     <div className="w-full flex flex-col bg-transparent">
@@ -216,7 +218,9 @@ function ContactsPageContent() {
   const searchParams = useSearchParams();
   const currentPage = Math.max(1, Number(searchParams.get("page") ?? "1"));
 
-  const [viewMode, setViewMode] = useState<ViewMode>("CLIENTES");
+  // A aba "Fornecedores" do shell navega com ?papel=fornecedor (ver
+  // lib/navegacao/itens-navegacao.ts); o modo da tela deriva daí.
+  const viewMode: ViewMode = searchParams.get("papel") === "fornecedor" ? "FORNECEDORES" : "CLIENTES";
   const [clients, setClients] = useState<ClientRecord[]>([]);
   const [summary, setSummary] = useState({
     total: 0,
@@ -286,7 +290,6 @@ function ContactsPageContent() {
     };
   }, [currentPage, searchTerm, viewMode, reloadToken]);
 
-  const totalBusiness = summary.empresas;
 
   const initialClientData = useMemo(
     () =>
@@ -500,29 +503,39 @@ function ContactsPageContent() {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Nome / Razão social</TableHead>
-              <TableHead>Documento</TableHead>
+              <TableHead>Cliente</TableHead>
+              <TableHead>CPF / CNPJ</TableHead>
               <TableHead>Telefone</TableHead>
-              <TableHead>Perfil</TableHead>
+              <TableHead>Cidade</TableHead>
               <TableHead>Tipo</TableHead>
+              <TableHead>Situação</TableHead>
               <TableHead className="text-right">Ações</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {clients.map((client) => (
               <TableRow key={client.id}>
-                <TableCell className="font-medium text-foreground">{client.nomeRazaoSocial}</TableCell>
-                <TableCell>{client.documento}</TableCell>
-                <TableCell>{client.telefone}</TableCell>
-                <TableCell>
-                  <Badge variant="outline">
-                    {client.papel === "FORNECEDOR" ? "Fornecedor" : "Cliente"}
-                  </Badge>
+                <TableCell className="font-medium text-foreground">
+                  <div className="flex items-center gap-2.5">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-kx-info-fundo text-[11px] font-bold text-kx-info-texto">
+                      {iniciaisNome(client.nomeRazaoSocial)}
+                    </span>
+                    <span className="min-w-0 truncate">{client.nomeRazaoSocial}</span>
+                  </div>
                 </TableCell>
+                <TableCell className="tabular-nums text-kx-legenda">{client.documento || "—"}</TableCell>
+                <TableCell className="tabular-nums text-kx-legenda">{client.telefone || "—"}</TableCell>
+                <TableCell>{client.cidade || "—"}</TableCell>
                 <TableCell>
                   <Badge className={tipoPessoaColorMap[client.tipoPessoa]}>
                     {tipoPessoaLabelMap[client.tipoPessoa]}
                   </Badge>
+                </TableCell>
+                <TableCell>
+                  <span className="inline-flex items-center gap-1.5 text-xs text-kx-legenda">
+                    <span className="h-1.5 w-1.5 rounded-full bg-kx-sucesso" aria-hidden="true" />
+                    Ativo
+                  </span>
                 </TableCell>
                 <TableCell className="text-right">
                   {renderMenuDoContato(client)}
@@ -532,7 +545,7 @@ function ContactsPageContent() {
 
             {!isListLoading && clients.length === 0 && (
               <TableRow>
-                <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
+                <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
                   Nenhum contato encontrado para os filtros atuais.
                 </TableCell>
               </TableRow>
@@ -540,7 +553,7 @@ function ContactsPageContent() {
 
             {isListLoading && (
               <TableRow>
-                <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
+                <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
                   Carregando contatos...
                 </TableCell>
               </TableRow>
@@ -582,9 +595,13 @@ function ContactsPageContent() {
       <div className="border-b border-kx-painel-borda/70 bg-kx-painel/75 px-4 py-4 backdrop-blur-sm sm:px-6 sm:py-6 lg:px-8">
         <div className="max-w-7xl mx-auto w-full flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div>
-            <h1 className="text-2xl font-bold text-foreground sm:text-3xl">Clientes e fornecedores</h1>
-            <p className="mt-2 hidden text-sm text-muted-foreground sm:block">
-              Quem compra e quem fornece, num cadastro só.
+            <h1 className="text-[22px] font-extrabold tracking-[-0.02em] text-kx-texto">
+              {viewMode === "FORNECEDORES" ? "Fornecedores" : "Clientes"}
+            </h1>
+            <p className="mt-1 text-sm text-kx-legenda">
+              {viewMode === "FORNECEDORES"
+                ? `${summary.fornecedores} ${summary.fornecedores === 1 ? "fornecedor" : "fornecedores"}`
+                : `${summary.clientes} ${summary.clientes === 1 ? "cliente" : "clientes"}`}
             </p>
           </div>
 
@@ -605,101 +622,28 @@ function ContactsPageContent() {
       </div>
 
       <div className="px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
-          <div className="max-w-7xl mx-auto space-y-4 sm:space-y-6">
-            {/* Celular: os tres numeros numa linha so. */}
-            {/* Resumo no padrão Claude Design: superfície de vidro, rótulo em
-                maiúsculas e número extrabold/tabular — igual ao Financeiro. */}
-            <div className="grid grid-cols-3 gap-2 sm:grid-cols-[repeat(auto-fit,minmax(220px,1fr))] sm:gap-4">
+          <div className="max-w-7xl mx-auto space-y-4 sm:space-y-5">
+            {/* 4 KPIs (dados reais do resumo), no estilo do mockup CRM.dc.html. */}
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
               {[
-                { rotulo: "Contatos ativos", valor: summary.total, Icone: Users },
-                { rotulo: "Fornecedores", valor: summary.fornecedores, Icone: Building2 },
-                { rotulo: "Pessoas jurídicas", valor: totalBusiness, Icone: Filter },
-              ].map(({ rotulo, valor, Icone }) => (
+                { rotulo: "Clientes ativos", valor: summary.clientes },
+                { rotulo: "Fornecedores", valor: summary.fornecedores },
+                { rotulo: "Pessoas físicas", valor: Math.max(0, summary.total - summary.empresas) },
+                { rotulo: "Pessoas jurídicas", valor: summary.empresas },
+              ].map(({ rotulo, valor }) => (
                 <div
                   key={rotulo}
-                  className="rounded-kx-cartao border border-kx-painel-borda p-3 sm:p-4"
-                  style={{ background: "var(--kx-vidro)" }}
+                  className="rounded-kx-cartao border border-kx-painel-borda bg-kx-painel p-[16px] shadow-[0_1px_2px_rgba(16,32,60,0.05)]"
                 >
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="truncate text-[11px] font-semibold uppercase tracking-wide text-kx-legenda">{rotulo}</p>
-                      <p className="mt-1 text-xl font-extrabold tracking-tight tabular-nums text-kx-texto sm:mt-2 sm:text-3xl">{valor}</p>
-                    </div>
-                    <Icone className="hidden h-5 w-5 shrink-0 text-kx-legenda sm:block" aria-hidden />
-                  </div>
+                  <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-kx-legenda">{rotulo}</p>
+                  <p className="mt-1.5 text-[20px] font-extrabold tabular-nums text-kx-texto">{valor}</p>
                 </div>
               ))}
-
-              {/* Havia um quarto cartão aqui, "Modo Atual", cujo "número" era a
-                  palavra Clientes ou Fornecedores — ou seja, repetia qual botão
-                  a pessoa acabou de clicar, do tamanho de um indicador. */}
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
-              <div className="lg:col-span-2 space-y-6">
-                <Card className="p-5 border-border bg-card">
-                  <div className="flex items-center justify-between gap-3 mb-4">
-                    <h2 className="text-lg font-semibold text-foreground">Papel de cadastro</h2>
-                    <Badge variant="secondary" className="text-xs">
-                      Cliente ou fornecedor
-                    </Badge>
-                  </div>
-
-                  <div className="inline-flex rounded-kx-cartao border border-border p-1 bg-muted/30">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setViewMode("CLIENTES");
-                        goToPage(1);
-                      }}
-                      className={`px-3 py-1.5 rounded-md text-sm transition-colors ${
-                        viewMode === "CLIENTES"
-                          ? "bg-background text-foreground shadow-sm"
-                          : "text-muted-foreground hover:text-foreground"
-                      }`}
-                    >
-                      Clientes
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setViewMode("FORNECEDORES");
-                        goToPage(1);
-                      }}
-                      className={`px-3 py-1.5 rounded-md text-sm transition-colors ${
-                        viewMode === "FORNECEDORES"
-                          ? "bg-background text-foreground shadow-sm"
-                          : "text-muted-foreground hover:text-foreground"
-                      }`}
-                    >
-                      Fornecedores
-                    </button>
-                  </div>
-
-                </Card>
-
-                {renderMainContent()}
-              </div>
-
-              {/* No celular, "Ações rápidas" repetia o botao do topo. */}
-              <div className="hidden space-y-4 lg:block">
-                <Card className="p-5 border-border bg-card sticky top-4">
-                  <h2 className="text-lg font-semibold text-foreground mb-3">Ações Rápidas</h2>
-                  <div className="space-y-2">
-                    <Button className="w-full justify-start" onClick={openNewContact}>
-                      <UserPlus className="h-4 w-4 mr-2" />
-                      Novo Contato
-                    </Button>
-                    <Button variant="outline" className="w-full justify-start" asChild>
-                      <Link href="/agenda?novo=1">
-                        <CalendarPlus className="h-4 w-4 mr-2" />
-                        Agendar compromisso
-                      </Link>
-                    </Button>
-                  </div>
-                </Card>
-              </div>
-            </div>
+            {/* A troca Clientes/Fornecedores agora vem das abas do shell
+                (?papel=fornecedor); a tabela ocupa a largura toda. */}
+            {renderMainContent()}
           </div>
       </div>
 
