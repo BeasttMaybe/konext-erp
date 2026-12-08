@@ -336,9 +336,11 @@ function ConteudoEstoque() {
     <div className="w-full flex flex-col bg-transparent">
       <div className="border-b border-kx-painel-borda/70 bg-kx-painel/75 px-4 py-4 backdrop-blur-sm sm:px-6 sm:py-6 lg:px-8">
         <div className="max-w-7xl mx-auto w-full">
-          <h1 className="text-2xl font-bold text-foreground sm:text-3xl">Estoque & Produtos</h1>
-          <p className="mt-2 hidden text-sm text-muted-foreground sm:block">
-            Gerencie catalogo, custos, precos e alertas de estoque minimo.
+          <h1 className="text-[22px] font-extrabold tracking-[-0.02em] text-kx-texto">Produtos</h1>
+          <p className="mt-1 text-sm text-kx-legenda">
+            {indicadores !== null
+              ? `${indicadores.totalItens} ${indicadores.totalItens === 1 ? "produto ativo" : "produtos ativos"}`
+              : "Catálogo, custos, preços e alertas de estoque mínimo"}
           </p>
         </div>
       </div>
@@ -498,14 +500,16 @@ function ConteudoEstoque() {
                           onCheckedChange={alternarPagina}
                         />
                       </TableHead>
-                      <TableHead>Foto</TableHead>
-                      <TableHead>Nome</TableHead>
+                      <TableHead>Produto</TableHead>
+                      <TableHead>SKU</TableHead>
                       <TableHead>Categoria</TableHead>
-                      <TableHead>Custo</TableHead>
-                      <TableHead>Preco de Venda</TableHead>
-                      <TableHead>Estoque Atual</TableHead>
+                      <TableHead className="text-right">Custo</TableHead>
+                      <TableHead className="text-right">Preço</TableHead>
+                      <TableHead className="text-right">Margem</TableHead>
+                      <TableHead className="text-right">Estoque</TableHead>
+                      <TableHead>Situação</TableHead>
                       {(podeEditarEstoque || podeExcluirEstoque) && (
-                        <TableHead className="text-right">Acoes</TableHead>
+                        <TableHead className="text-right">Ações</TableHead>
                       )}
                     </TableRow>
                   </TableHeader>
@@ -522,39 +526,60 @@ function ConteudoEstoque() {
                               onCheckedChange={() => alternarSelecao(produto)}
                             />
                           </TableCell>
-                          <TableCell>
-                            {produto.imagemUrl ? (
-                              <img
-                                src={produto.imagemUrl}
-                                alt={produto.nome}
-                                className="w-10 h-10 rounded-md object-cover"
-                              />
-                            ) : (
-                              <div className="w-10 h-10 rounded-md bg-muted flex items-center justify-center border border-border">
-                                <Package className="h-5 w-5 text-muted-foreground" />
-                              </div>
-                            )}
-                          </TableCell>
                           <TableCell className="font-medium text-foreground">
                             <Link
                               href={`/estoque/produtos/${produto.id}`}
-                              className="hover:underline"
+                              className="flex items-center gap-2.5 hover:underline"
                             >
-                              {produto.nome}
+                              {produto.imagemUrl ? (
+                                // eslint-disable-next-line @next/next/no-img-element -- foto do cadastro, de qualquer endereço.
+                                <img
+                                  src={produto.imagemUrl}
+                                  alt=""
+                                  className="h-8 w-8 shrink-0 rounded-kx-botao object-cover"
+                                />
+                              ) : (
+                                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-kx-botao border border-kx-painel-borda bg-kx-superficie">
+                                  <Package className="h-4 w-4 text-kx-legenda" aria-hidden />
+                                </span>
+                              )}
+                              <span className="min-w-0 truncate">{produto.nome}</span>
                             </Link>
-                            {produto.sku && (
-                              <span className="ml-2 text-xs tabular-nums text-muted-foreground">
-                                {produto.sku}
+                          </TableCell>
+                          <TableCell className="tabular-nums text-kx-legenda">{produto.sku || "—"}</TableCell>
+                          <TableCell>
+                            {produto.categoria ? (
+                              <span className="inline-flex rounded-kx-pilula bg-kx-superficie px-2.5 py-0.5 text-xs font-semibold text-kx-texto-2">
+                                {produto.categoria}
                               </span>
+                            ) : (
+                              "—"
                             )}
                           </TableCell>
-                          <TableCell>{produto.categoria}</TableCell>
-                          <TableCell>{produto.custo === null ? "—" : formatarMoeda(produto.custo)}</TableCell>
-                          <TableCell>{formatarMoeda(produto.precoVenda)}</TableCell>
-                          <TableCell>
+                          <TableCell className="text-right tabular-nums text-kx-legenda">
+                            {produto.custo === null ? "—" : formatarMoeda(produto.custo)}
+                          </TableCell>
+                          <TableCell className="text-right font-bold tabular-nums">{formatarMoeda(produto.precoVenda)}</TableCell>
+                          <TableCell className="text-right tabular-nums text-kx-sucesso-texto">
+                            {produto.custo !== null && produto.precoVenda > 0
+                              ? `${Math.round(((produto.precoVenda - produto.custo) / produto.precoVenda) * 100)}%`
+                              : "—"}
+                          </TableCell>
+                          <TableCell className="text-right">
                             <Badge variant={produto.ehServico ? "secondary" : estoqueBaixo ? "destructive" : "outline"}>
                               {produto.ehServico ? "Serviço" : produto.quantidadeEstoque}
                             </Badge>
+                          </TableCell>
+                          <TableCell>
+                            <span className="inline-flex items-center gap-1.5 text-xs text-kx-legenda">
+                              <span
+                                className={`h-1.5 w-1.5 rounded-full ${
+                                  produto.ehServico ? "bg-kx-conserto" : estoqueBaixo ? "bg-kx-alerta" : "bg-kx-sucesso"
+                                }`}
+                                aria-hidden="true"
+                              />
+                              {produto.ehServico ? "Serviço" : estoqueBaixo ? "Baixo" : "Ativo"}
+                            </span>
                           </TableCell>
                           {(podeEditarEstoque || podeExcluirEstoque) && (
                             <TableCell className="text-right">
@@ -596,7 +621,7 @@ function ConteudoEstoque() {
                     {!carregando && produtosFiltrados.length === 0 && (
                       <TableRow>
                         <TableCell
-                          colSpan={podeEditarEstoque || podeExcluirEstoque ? 8 : 7}
+                          colSpan={podeEditarEstoque || podeExcluirEstoque ? 10 : 9}
                           className="text-center py-8 text-muted-foreground"
                         >
                           Nenhum produto encontrado para os filtros atuais.
@@ -607,7 +632,7 @@ function ConteudoEstoque() {
                     {carregando && (
                       <TableRow>
                         <TableCell
-                          colSpan={podeEditarEstoque || podeExcluirEstoque ? 8 : 7}
+                          colSpan={podeEditarEstoque || podeExcluirEstoque ? 10 : 9}
                           className="text-center py-8 text-muted-foreground"
                         >
                           Carregando produtos...
