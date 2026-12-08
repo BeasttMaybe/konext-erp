@@ -390,9 +390,10 @@ function ContactsPageContent() {
     toast.success(result.mensagem);
   };
 
+  // Novo cadastro agora vai para o assistente de 4 passos (/crm/clientes/novo);
+  // o modal fica só para edição de um contato existente.
   const openNewContact = () => {
-    setEditingClient(null);
-    setIsClientModalOpen(true);
+    router.push("/crm/clientes/novo");
   };
 
   const renderMenuDoContato = (client: ClientRecord) => (
