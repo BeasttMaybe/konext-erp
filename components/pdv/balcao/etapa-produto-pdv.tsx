@@ -72,6 +72,8 @@ interface PropsEtapaProdutoPdv {
   onTipoDescontoChange: (tipo: "FIXO" | "PERCENTUAL") => void;
   descontoPainelAberto: boolean;
   onDescontoPainelAbertoChange: (aberto: boolean) => void;
+  /** Abre o painel de cliente (tela única — ver page.tsx). */
+  onAbrirCliente?: () => void;
 }
 
 /**
@@ -118,6 +120,7 @@ export function EtapaProdutoPdv({
   onTipoDescontoChange,
   descontoPainelAberto,
   onDescontoPainelAbertoChange,
+  onAbrirCliente,
 }: PropsEtapaProdutoPdv) {
   const [produtoSelecionado, setProdutoSelecionado] = useState<ProdutoPDV | null>(null);
   const [emEdicaoId, setEmEdicaoId] = useState<string | null>(null);
@@ -363,12 +366,16 @@ export function EtapaProdutoPdv({
         </div>
 
         <div className="flex shrink-0 flex-wrap items-center gap-4 border-t border-kx-painel-borda pt-2.5">
-          <div className="flex flex-col gap-0.5">
-            <span className="text-xs text-kx-legenda">Cliente</span>
+          <button
+            type="button"
+            onClick={onAbrirCliente}
+            className="flex min-w-0 flex-col gap-0.5 rounded-kx-botao px-2 py-1 text-left transition-colors hover:bg-kx-superficie focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kx-foco"
+          >
+            <span className="text-xs text-kx-legenda">Cliente · trocar</span>
             <span className="truncate text-[13px] font-bold text-kx-texto" title={clienteResumo}>
               {clienteResumo}
             </span>
-          </div>
+          </button>
 
           {configuracaoPagamentosPdv?.permitirDescontoPDV && (
             <Popover open={descontoPainelAberto} onOpenChange={onDescontoPainelAbertoChange}>

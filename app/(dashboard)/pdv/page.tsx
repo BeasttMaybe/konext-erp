@@ -34,9 +34,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from"@/components/ui/dialog";
-import { BarraEtapasPdv } from"@/components/pdv/balcao/barra-etapas-pdv";
 import { DialogoVincularOS } from"@/components/pdv/balcao/dialogo-vincular-os";
-import { ResumoVendaPdv } from"@/components/pdv/balcao/resumo-venda-pdv";
 import { EtapaProdutoPdv } from"@/components/pdv/balcao/etapa-produto-pdv";
 import { EtapaClientePdv } from"@/components/pdv/balcao/etapa-cliente-pdv";
 import { EtapaPagamentoPdv } from"@/components/pdv/balcao/etapa-pagamento-pdv";
@@ -542,8 +540,6 @@ function PDVPageConteudo() {
   const precisaClienteRealEtapaCliente = !clienteSelecionadoId && temPagamentoPrazoSelecionado;
 
   const produtoEtapaCompleta = itens.length > 0 || Boolean(pedidoOS);
-  const clienteEtapaCompleta = Boolean(clienteSelecionadoId) || !temPagamentoPrazoSelecionado;
-  const pagamentoEtapaCompleta = pagamento.vendaFinalizada;
 
   const clienteResumo = clienteSelecionado
     ? clienteSelecionado.nomeRazaoSocial
@@ -860,26 +856,9 @@ function PDVPageConteudo() {
         </div>
       </div>
 
-      <div className="shrink-0">
-        <BarraEtapasPdv
-          etapaAtual={etapaAtual}
-          quantidadeItens={itens.length}
-          clienteResumo={clienteResumo}
-          totalFormatado={formatarMoeda(totalGeral)}
-          produtoCompleta={produtoEtapaCompleta}
-          clienteCompleta={clienteEtapaCompleta}
-          pagamentoCompleta={pagamentoEtapaCompleta}
-          onEscolher={setEtapaAtual}
-        />
-      </div>
-
-      {etapaAtual ==="produto" ? (
-        // Etapa Produto (modelo Bling): sem a coluna"Resumo da venda" ao
-        // lado — o rodapé (cliente/desconto/total/botão) fica embutido no
-        // próprio painel de itens, então o total NUNCA aparece duas vezes
-        // nesta etapa (mesma regra que já valia pra ResumoVendaPdv, ver o
-        // comentário lá). As etapas Cliente/Pagamento (branch abaixo)
-        // continuam exatamente como estavam, com a coluna à parte.
+      {/* Tela única (dez/2026, mockup PDV.dc.html): a venda (busca + pedido +
+          totais) fica sempre montada; Cliente e Pagamento abrem como painéis
+          (Sheets) sobre ela. Sem barra de etapas. */}
         <section className="grid min-h-0 flex-1 grid-cols-1">
           <EtapaProdutoPdv
             busca={busca}
@@ -912,54 +891,80 @@ function PDVPageConteudo() {
             onTipoDescontoChange={setTipoDesconto}
             descontoPainelAberto={descontoPainelAberto}
             onDescontoPainelAbertoChange={setDescontoPainelAberto}
+            onAbrirCliente={() => setEtapaAtual("cliente")}
           />
         </section>
-      ) : (
-        <section className="grid min-h-0 flex-1 grid-cols-1 grid-rows-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
-          <div className="flex min-h-0 flex-col overflow-hidden rounded-kx-painel border border-kx-painel-borda bg-kx-painel p-4 lg:p-5">
-            {etapaAtual ==="cliente" && (
-              <EtapaClientePdv
-                buscaCliente={buscaCliente}
-                onBuscaClienteChange={setBuscaCliente}
-                buscaClienteRef={buscaClienteRef}
-                clientesFiltrados={clientesFiltrados}
-                carregandoClientes={carregandoClientes}
-                clienteSelecionadoId={clienteSelecionadoId}
-                onSelecionarCliente={aoSelecionarCliente}
-                onClienteCriado={aoClienteCriado}
-                precisaClienteReal={precisaClienteRealEtapaCliente}
-              />
-            )}
 
-            {etapaAtual ==="pagamento" && <EtapaPagamentoPdv pagamento={pagamento} />}
+      <Sheet
+        open={etapaAtual === "cliente"}
+        onOpenChange={(aberto) => {
+          if (!aberto) setEtapaAtual("produto");
+        }}
+      >
+        <SheetContent side="right" className="flex w-full flex-col p-0 sm:max-w-lg">
+          <SheetHeader className="border-b border-kx-painel-borda px-6 py-5 text-left">
+            <SheetTitle>Cliente da venda</SheetTitle>
+            <SheetDescription>Opcional na maioria das vendas; obrigatório para fiado/prazo.</SheetDescription>
+          </SheetHeader>
+          <div className="min-h-0 flex-1 overflow-y-auto p-5">
+            <EtapaClientePdv
+              buscaCliente={buscaCliente}
+              onBuscaClienteChange={setBuscaCliente}
+              buscaClienteRef={buscaClienteRef}
+              clientesFiltrados={clientesFiltrados}
+              carregandoClientes={carregandoClientes}
+              clienteSelecionadoId={clienteSelecionadoId}
+              onSelecionarCliente={aoSelecionarCliente}
+              onClienteCriado={aoClienteCriado}
+              precisaClienteReal={precisaClienteRealEtapaCliente}
+            />
           </div>
+          <div className="border-t border-kx-painel-borda p-4">
+            <Button
+              type="button"
+              onClick={aoClicarBotaoPrimario}
+              disabled={botaoPrimarioDesabilitado}
+              className="h-12 w-full rounded-kx-botao text-[15px] font-extrabold"
+            >
+              {rotuloBotaoPrimario}
+              {atalhoBotaoPrimario && <span className="ml-2.5 text-xs opacity-80">{atalhoBotaoPrimario}</span>}
+            </Button>
+          </div>
+        </SheetContent>
+      </Sheet>
 
-          <ResumoVendaPdv
-            quantidadeItens={itens.length}
-            subtotal={resumo.subtotal + (pedidoOS?.valor ?? 0)}
-            descontoAplicado={resumo.descontoAplicado}
-            clienteResumo={clienteResumo}
-            total={totalGeral}
-            dica={dicaBotaoPrimario}
-            rotuloBotaoPrimario={rotuloBotaoPrimario}
-            atalhoBotaoPrimario={atalhoBotaoPrimario}
-            botaoPrimarioDesabilitado={botaoPrimarioDesabilitado}
-            botaoPrimarioProcessando={etapaAtual ==="pagamento" && pagamento.processando}
-            onClickBotaoPrimario={aoClicarBotaoPrimario}
-            configuracaoPagamentosPdv={configuracaoPagamentosPdv}
-            desconto={desconto}
-            tipoDesconto={tipoDesconto}
-            limiteDesconto={limiteDesconto}
-            descontoBloqueiaVenda={descontoBloqueiaVenda}
-            descontoTextoEmEdicao={descontoTextoEmEdicao}
-            onTextoEmEdicaoChange={setDescontoTextoEmEdicao}
-            onDescontoChange={setDesconto}
-            onTipoDescontoChange={setTipoDesconto}
-            descontoPainelAberto={descontoPainelAberto}
-            onDescontoPainelAbertoChange={setDescontoPainelAberto}
-          />
-        </section>
-      )}
+      <Sheet
+        open={etapaAtual === "pagamento"}
+        onOpenChange={(aberto) => {
+          if (!aberto) setEtapaAtual("produto");
+        }}
+      >
+        <SheetContent side="right" className="flex w-full flex-col p-0 sm:max-w-xl">
+          <SheetHeader className="border-b border-kx-painel-borda px-6 py-5 text-left">
+            <SheetTitle>Pagamento</SheetTitle>
+            <SheetDescription>
+              {clienteResumo} · Total {formatarMoeda(totalGeral)}
+            </SheetDescription>
+          </SheetHeader>
+          <div className="min-h-0 flex-1 overflow-y-auto p-5">
+            <EtapaPagamentoPdv pagamento={pagamento} />
+          </div>
+          <div className="border-t border-kx-painel-borda p-4">
+            {dicaBotaoPrimario ? <p className="mb-2 text-xs text-kx-legenda">{dicaBotaoPrimario}</p> : null}
+            <Button
+              type="button"
+              onClick={aoClicarBotaoPrimario}
+              disabled={botaoPrimarioDesabilitado}
+              className="h-12 w-full rounded-kx-botao text-[15px] font-extrabold"
+            >
+              {pagamento.processando ? "Processando..." : rotuloBotaoPrimario}
+              {!pagamento.processando && atalhoBotaoPrimario && (
+                <span className="ml-2.5 text-xs opacity-80">{atalhoBotaoPrimario}</span>
+              )}
+            </Button>
+          </div>
+        </SheetContent>
+      </Sheet>
 
       <ModalVendaConcluidaPdv
         aberto={pagamento.vendaFinalizada}
