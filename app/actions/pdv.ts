@@ -1526,8 +1526,12 @@ async function obterPedidoOSParaPDVInterno(osId: string): Promise<PedidoOSPDV> {
     throw new Error("Ordem de servico nao encontrada.");
   }
 
-  if (String(os.status) !== "PRONTO") {
-    throw new Error("A OS precisa estar com status PRONTO para envio ao PDV.");
+  // Faturar direto da OS vale para qualquer etapa em andamento (o dono pediu
+  // de volta o "pedido direto da OS" desde o Orçamento — cliente que paga
+  // adiantado é comum no balcão). Só OS já entregue não fatura de novo; a
+  // dupla-venda continua barrada logo abaixo por `vendaExistente`.
+  if (String(os.status) === "ENTREGUE") {
+    throw new Error("Esta OS já foi entregue — não é possível faturar novamente.");
   }
 
   const vendaExistente = await contaReceberDelegate.findFirst({
