@@ -464,7 +464,15 @@ function PainelFiltroPeriodo({
   const [textoInicio, setTextoInicio] = React.useState(() => formatarDataExibicao(intervaloInicial.inicio));
   const [textoFim, setTextoFim] = React.useState(() => formatarDataExibicao(intervaloInicial.fim));
   const [erro, setErro] = React.useState<string | undefined>(undefined);
-  const [mostrarGradeMes, setMostrarGradeMes] = React.useState(false);
+  // Abre JÁ na grade de meses (Jan…Dez), não nos dois calendários — decisão
+  // do dono do projeto (dez/2026): escolher "um mês inteiro" é o caso de uso
+  // dominante de todas as telas de filtro (Prefeitura, Financeiro, Vendas…),
+  // e o modo de dois calendários independentes deixava montar um intervalo
+  // torto sem querer (ex.: início em janeiro + fim em dezembro = o ano
+  // inteiro, parecendo "não filtrou"). Um clique na grade = o mês certo, sem
+  // risco. Quem quiser um intervalo livre clica "Período customizado" (chip
+  // sempre visível), que cai nos dois calendários de sempre.
+  const [mostrarGradeMes, setMostrarGradeMes] = React.useState(true);
   const [gradeMesAno, setGradeMesAno] = React.useState<MesDeCalendario>(
     () => identificarMesEspecifico(intervaloInicial) ?? mesDeCalendarioAtual(fusoHorario)
   );
