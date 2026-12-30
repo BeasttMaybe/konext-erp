@@ -91,9 +91,11 @@ describe("regra a regra", () => {
     );
   });
 
-  it("bloqueia status fora de PRONTO/ENTREGUE", () => {
+  it("permite finalizar de qualquer etapa em andamento, sem exigir PRONTO", () => {
     for (const status of ["AGUARDANDO_ORCAMENTO", "APROVADO", "EM_MANUTENCAO"] as const) {
-      expect(codigos(entradaBase({ status }))).toContain("STATUS_INVALIDO");
+      const resultado = avaliarFinalizacao(entradaBase({ status }));
+      expect(resultado.pendencias.map((p) => p.codigo)).not.toContain("STATUS_INVALIDO");
+      expect(resultado.podeFinalizar).toBe(true);
     }
   });
 
@@ -220,7 +222,6 @@ describe("pendencias simultaneas", () => {
         "SEM_ITENS",
         "SEM_PAGAMENTO",
         "SEM_VENDA_VINCULADA",
-        "STATUS_INVALIDO",
       ].sort()
     );
   });
@@ -325,7 +326,8 @@ describe("resumirPendencias", () => {
   });
 
   it("informa a quantidade quando ha varias", () => {
-    const resultado = avaliarFinalizacao(entradaBase({ status: "APROVADO", itens: [] }));
+    const resultado = avaliarFinalizacao(entradaBase({ itens: [], possuiVendaVinculada: false }));
+    expect(resultado.pendencias.length).toBeGreaterThan(1);
     expect(resumirPendencias(resultado.pendencias)).toContain(`${resultado.pendencias.length} pendências`);
   });
 });
@@ -372,14 +374,16 @@ describe("avaliarFinalizacaoSemServico", () => {
     expect(resultado.podeFinalizar).toBe(false);
   });
 
-  it("recusa OS fora de PRONTO", () => {
-    const resultado = avaliarFinalizacaoSemServico({
-      status: "EM_MANUTENCAO",
-      excluidaEm: null,
-      quantidadeItens: 0,
-    });
+  it("permite encerrar sem serviço de qualquer etapa em andamento", () => {
+    for (const status of ["AGUARDANDO_ORCAMENTO", "APROVADO", "EM_MANUTENCAO"] as const) {
+      const resultado = avaliarFinalizacaoSemServico({
+        status,
+        excluidaEm: null,
+        quantidadeItens: 0,
+      });
 
-    expect(resultado.podeFinalizar).toBe(false);
+      expect(resultado.podeFinalizar).toBe(true);
+    }
   });
 });
 

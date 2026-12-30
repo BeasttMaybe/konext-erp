@@ -122,18 +122,16 @@ export function avaliarFinalizacao(
   }
 
   // --- 2. Status ------------------------------------------------------------
-  // Aceita PRONTO (fluxo normal) e ENTREGUE incompleta (resgate).
-  if (entrada.status === "ENTREGUE") {
-    if (!ehResgate) {
-      pendencias.push({
-        codigo: "JA_FINALIZADA",
-        mensagem: "Esta OS já está entregue, arquivada e com o termo de garantia emitido. Nada a finalizar.",
-      });
-    }
-  } else if (entrada.status !== "PRONTO") {
+  // Qualquer etapa em andamento (Orçamento, Conserto...) pode finalizar
+  // direto — o dono pediu: antes a entrega só liberava a partir de "Pronto",
+  // obrigando a mover o cartão pra lá primeiro só pra poder entregar. As
+  // demais exigências comerciais (item com custo/preço, pedido gerado,
+  // pagamento) seguem valendo e são o que de fato protege a finalização.
+  // ENTREGUE completa não tem o que finalizar; ENTREGUE incompleta é resgate.
+  if (entrada.status === "ENTREGUE" && !ehResgate) {
     pendencias.push({
-      codigo: "STATUS_INVALIDO",
-      mensagem: 'Mova a OS para "Pronto" antes de finalizar a entrega.',
+      codigo: "JA_FINALIZADA",
+      mensagem: "Esta OS já está entregue, arquivada e com o termo de garantia emitido. Nada a finalizar.",
     });
   }
 
@@ -270,9 +268,9 @@ export function avaliarFinalizacaoSemServico(
     return { podeFinalizar: false, erro: "Esta OS já está entregue." };
   }
 
-  if (entrada.status !== "PRONTO") {
-    return { podeFinalizar: false, erro: 'Mova a OS para "Pronto" antes de encerrar sem serviço.' };
-  }
+  // Sem gate de "Pronto": encerrar sem serviço pode partir de qualquer etapa
+  // em andamento (cliente desistiu ainda no orçamento, aparelho irreparável
+  // sem custo cobrado etc.) — mesma liberação da finalização normal.
 
   if (entrada.quantidadeItens > 0) {
     return {
