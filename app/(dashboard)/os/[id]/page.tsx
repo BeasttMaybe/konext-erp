@@ -246,7 +246,11 @@ export default async function PaginaDetalheOS({ params }: PropsPaginaDetalheOS) 
     (transacao) => transacao?.vendaId && String(transacao.origem) === "ORDEM_SERVICO"
   );
   const possuiPedidoVenda = Boolean(transacaoPdvVinculada);
-  const podeEnviarAoPdv = statusAtual === "PRONTO" && !possuiPedidoVenda;
+  // Faturar venda direto da OS vale em qualquer etapa em andamento — não só em
+  // "Pronto". O dono pediu de volta o "pedido direto da OS" desde o Orçamento
+  // (cliente que paga adiantado). Só não aparece quando já entregue ou já
+  // faturada; a action barra o resto.
+  const podeEnviarAoPdv = statusAtual !== "ENTREGUE" && !possuiPedidoVenda;
   const podeGerarPedidoVenda = podeEnviarAoPdv && possuiItens;
   const valorVendaVinculada = paraMoeda(
     deDecimal(transacaoPdvVinculada?.venda?.valorTotal ?? transacaoPdvVinculada?.valor ?? 0)
