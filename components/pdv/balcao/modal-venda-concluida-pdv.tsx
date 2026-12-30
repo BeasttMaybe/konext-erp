@@ -29,10 +29,18 @@ export function ModalVendaConcluidaPdv({
 }: PropsModalVendaConcluidaPdv) {
   const urlRecibo = vendaIdGerada ? `/recibo/${vendaIdGerada}` : null;
 
+  // Fechar o pós-venda (pelo X ou Esc) leva ao MESMO lugar que "Nova Venda":
+  // um PDV limpo, pronto pra próxima. Antes o diálogo era uma armadilha —
+  // `showCloseButton={false}` + `onOpenChange` vazio deixavam o operador sem
+  // nenhuma saída a não ser o botão "Nova Venda".
   return (
-    <Dialog open={aberto} onOpenChange={() => {}}>
+    <Dialog
+      open={aberto}
+      onOpenChange={(novoAberto) => {
+        if (!novoAberto) aoNovaVenda();
+      }}
+    >
       <DialogContent
-        showCloseButton={false}
         className="flex max-h-[90vh] w-[95vw] max-w-md flex-col overflow-hidden rounded-kx-cartao border-kx-painel-borda bg-kx-painel p-0"
       >
         <div className="flex max-h-[90vh] flex-col items-center justify-center space-y-5 overflow-y-auto px-6 py-6 text-center">
