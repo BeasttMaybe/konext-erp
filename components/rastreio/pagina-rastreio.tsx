@@ -1,7 +1,13 @@
-import { CheckCircle2, Circle, Clock, Wrench, Package, Truck, ClipboardList } from "lucide-react";
-import type { StatusOS } from "@prisma/client";
-import { ROTULOS_STATUS_OS } from "@/lib/dominio/os/maquina-estados";
-import { classesDoStatusOS } from "@/lib/dominio/os/cores-etapa";
+import { CheckCircle2, Circle, Clock, Wrench, ClipboardList, PackageCheck } from "lucide-react";
+import {
+  ETAPA_OS_SEQUENCIA,
+  ROTULOS_ETAPA_OS,
+  ROTULOS_SITUACAO_OS,
+  type EtapaOS,
+  type SituacaoOS,
+} from "@/lib/dominio/os/maquina-estados";
+import { normalizarSituacao } from "@/lib/dominio/os/etapas";
+import { CLASSES_POR_ETAPA } from "@/lib/dominio/os/cores-etapa";
 import { primeiroNomePublico } from "@/lib/dominio/os/nome-publico";
 
 // ── Tipos ─────────────────────────────────────────────────────────────────────
@@ -15,7 +21,10 @@ export interface OsPublica {
   marca: string | null;
   modelo: string | null;
   relatoCliente: string;
-  statusAtual: string;
+  /** Etapa atual no fluxo de 4 etapas (ORCAMENTO → CONSERTO → PRONTO → ENTREGUE). */
+  etapaAtual: EtapaOS;
+  /** Situação independente da etapa (aguardando aprovação / peça), quando houver. */
+  situacaoAtual: SituacaoOS | null;
   criadoEm: Date;
   atualizadoEm: Date; // Necessário para calcular expiração do link após entrega
 }
@@ -28,7 +37,8 @@ type OrdemServicoPublicaDelegate = {
     marca?: string | null;
     modelo?: string | null;
     relatoCliente: string;
-    status: string;
+    etapa: string;
+    situacao?: string | null;
     criadoEm: Date;
     atualizadoEm: Date;
     cliente?: { nomeRazaoSocial?: string | null } | null;
@@ -38,78 +48,73 @@ type OrdemServicoPublicaDelegate = {
 // ── Etapas do timeline ─────────────────────────────────────────────────────────
 
 /**
- * Ordem lógica das etapas do reparo.
- * Mapeia o valor do enum StatusOS para um rótulo legível e um ícone.
+ * As quatro etapas do fluxo atual da OS, na ordem, com rótulo e descrição
+ * amigáveis ao cliente. A fonte da ordem e dos rótulos internos é
+ * `lib/dominio/os/maquina-estados.ts` (ETAPA_OS_SEQUENCIA / ROTULOS_ETAPA_OS);
+ * aqui só traduzimos para uma linguagem voltada a quem deixou o aparelho.
+ *
+ * Antes esta página mostrava os OITO status legados (AGUARDANDO_ORCAMENTO,
+ * AGUARDANDO_APROVACAO, APROVADO, AGUARDANDO_PECA, EM_MANUTENCAO,
+ * GARANTIA_RETORNO, PRONTO, ENTREGUE) — o modelo que a loja já não usa no
+ * quadro. Agora segue o mesmo fluxo que o operador vê no sistema.
  */
 const ETAPAS_TIMELINE: {
-  status: string;
+  etapa: EtapaOS;
   rotulo: string;
   descricao: string;
   Icone: React.ElementType;
 }[] = [
   {
-    status: "AGUARDANDO_ORCAMENTO",
+    etapa: "ORCAMENTO",
     rotulo: "Recebido",
-    descricao: "Equipamento recebido e aguardando avaliação técnica.",
+    descricao: "Aparelho recebido. Estamos avaliando e preparando o orçamento.",
     Icone: ClipboardList,
   },
   {
-    status: "AGUARDANDO_APROVACAO",
-    rotulo: "Aguardando Aprovação",
-    descricao: "Orçamento enviado. Aguardando sua aprovação para prosseguir.",
-    Icone: Clock,
-  },
-  {
-    status: "APROVADO",
-    rotulo: "Aprovado",
-    descricao: "Orçamento aprovado. Reparo autorizado.",
-    Icone: CheckCircle2,
-  },
-  {
-    status: "AGUARDANDO_PECA",
-    rotulo: "Aguardando Peça",
-    descricao: "Peça solicitada ao fornecedor. Em breve o reparo será iniciado.",
-    Icone: Package,
-  },
-  {
-    status: "EM_MANUTENCAO",
-    rotulo: "Em Manutenção",
-    descricao: "Seu equipamento está sendo reparado pelo nosso técnico.",
+    etapa: "CONSERTO",
+    rotulo: "Em conserto",
+    descricao: "Reparo autorizado. Seu aparelho está sendo consertado pelo nosso técnico.",
     Icone: Wrench,
   },
   {
-    status: "GARANTIA_RETORNO",
-    rotulo: "Garantia / Retorno",
-    descricao: "Seu equipamento está em análise de retorno de garantia.",
-    Icone: Wrench,
+    etapa: "PRONTO",
+    rotulo: "Pronto para retirada",
+    descricao: "Reparo concluído! Seu aparelho está pronto para retirada.",
+    Icone: PackageCheck,
   },
   {
-    status: "PRONTO",
-    rotulo: "Pronto para Retirada",
-    descricao: "Reparo concluído! Seu equipamento está pronto para retirada.",
-    Icone: CheckCircle2,
-  },
-  {
-    status: "ENTREGUE",
+    etapa: "ENTREGUE",
     rotulo: "Entregue",
-    descricao: "Equipamento entregue ao cliente. Obrigado pela confiança!",
-    Icone: Truck,
+    descricao: "Aparelho entregue ao cliente. Obrigado pela confiança!",
+    Icone: CheckCircle2,
   },
 ];
+
+/**
+ * Descrição da etapa ATUAL, refinada pela situação quando houver — é o único
+ * ponto em que a `situacao` aparece pro cliente, dentro da etapa a que ela
+ * pertence (aprovação dentro de Orçamento, peça dentro de Conserto).
+ */
+function descricaoDaEtapaAtual(etapa: EtapaOS, situacao: SituacaoOS | null, descricaoPadrao: string): string {
+  if (situacao === "AGUARDANDO_APROVACAO" && etapa === "ORCAMENTO") {
+    return "Orçamento enviado. Aguardando a sua aprovação para iniciar o reparo.";
+  }
+  if (situacao === "AGUARDANDO_PECA" && etapa === "CONSERTO") {
+    return "Peça solicitada ao fornecedor. O reparo continua assim que ela chegar.";
+  }
+  return descricaoPadrao;
+}
 
 // ── Consulta Prisma (apenas campos públicos) ───────────────────────────────────
 
 /**
  * Busca a OS pelo ID e retorna apenas os campos seguros para exibição pública.
  * Campos internos (custoPeca, margens, observações internas, IMEI) são omitidos.
- */
-/**
- * O cliente do Prisma vem de QUEM CHAMA, nunca de um import global.
  *
- * É o que torna esta tela utilizável por mais de uma loja. Cada loja tem o
- * próprio banco, e uma rota pública não tem sessão pra dizer qual é — a rota
- * nova resolve a loja pelo slug na URL (`/r/<loja>/<os>`) e entrega o cliente
- * certo aqui dentro.
+ * O cliente do Prisma vem de QUEM CHAMA, nunca de um import global — é o que
+ * torna esta tela utilizável por mais de uma loja (cada loja tem o próprio
+ * banco, e uma rota pública não tem sessão pra dizer qual é; a rota resolve a
+ * loja pelo slug na URL e entrega o cliente certo aqui dentro).
  */
 export async function buscarOsPublica(
   cliente: unknown,
@@ -132,7 +137,8 @@ export async function buscarOsPublica(
       marca: true,
       modelo: true,
       relatoCliente: true,
-      status: true,
+      etapa: true,
+      situacao: true,
       criadoEm: true,
       atualizadoEm: true, // Usado para calcular expiração do link de rastreio
       // Apenas o nome do cliente — sem documento, telefone ou endereço
@@ -147,6 +153,8 @@ export async function buscarOsPublica(
   if (!os) return null;
 
   const primeiroNome = primeiroNomePublico(os.cliente?.nomeRazaoSocial);
+  const etapaAtual = ehEtapaValida(os.etapa) ? os.etapa : "ORCAMENTO";
+  const situacaoAtual = normalizarSituacao(etapaAtual, situacaoValida(os.situacao));
 
   return {
     id: os.id,
@@ -156,20 +164,27 @@ export async function buscarOsPublica(
     marca: os.marca ?? null,
     modelo: os.modelo ?? null,
     relatoCliente: os.relatoCliente,
-    statusAtual: String(os.status),
+    etapaAtual,
+    situacaoAtual,
     criadoEm: new Date(os.criadoEm),
     atualizadoEm: new Date(os.atualizadoEm),
   };
 }
 
+function ehEtapaValida(valor: string): valor is EtapaOS {
+  return (ETAPA_OS_SEQUENCIA as readonly string[]).includes(valor);
+}
+
+function situacaoValida(valor: string | null | undefined): SituacaoOS | null {
+  if (valor === "AGUARDANDO_APROVACAO" || valor === "AGUARDANDO_PECA") return valor;
+  return null;
+}
+
 // ── Helpers ────────────────────────────────────────────────────────────────────
 
-/**
- * Retorna o índice da etapa atual no array ETAPAS_TIMELINE.
- * Caso o status não seja encontrado, retorna 0 (primeira etapa).
- */
-function indiceEtapaAtual(status: string): number {
-  const idx = ETAPAS_TIMELINE.findIndex((e) => e.status === status);
+/** Índice da etapa atual na sequência do fluxo (0 se não encontrada). */
+function indiceEtapaAtual(etapa: EtapaOS): number {
+  const idx = ETAPAS_TIMELINE.findIndex((e) => e.etapa === etapa);
   return idx === -1 ? 0 : idx;
 }
 
@@ -177,8 +192,8 @@ function indiceEtapaAtual(status: string): number {
  * Verifica se o link de rastreio expirou.
  * A regra: OS entregue há mais de 6 horas → link expirado.
  */
-function linkExpirado(status: string, atualizadoEm: Date): boolean {
-  if (status !== "ENTREGUE") return false;
+function linkExpirado(etapa: EtapaOS, atualizadoEm: Date): boolean {
+  if (etapa !== "ENTREGUE") return false;
   const diferencaMs = new Date().getTime() - atualizadoEm.getTime();
   const diferencaHoras = diferencaMs / (1000 * 60 * 60);
   return diferencaHoras > 6;
@@ -301,7 +316,7 @@ export function PaginaRastreio({ os }: { os: (OsPublica & { nomeDaLoja?: string 
   }
 
   // Bloqueia a visualização se o link expirou (entregue há mais de 6 horas).
-  if (linkExpirado(os.statusAtual, os.atualizadoEm)) {
+  if (linkExpirado(os.etapaAtual, os.atualizadoEm)) {
     return (
       <main className="min-h-screen bg-kx-superficie flex items-center justify-center p-4">
         <div className="max-w-md w-full bg-kx-painel rounded-kx-cartao shadow-lg p-8 text-center">
@@ -324,7 +339,7 @@ export function PaginaRastreio({ os }: { os: (OsPublica & { nomeDaLoja?: string 
     );
   }
 
-  const idxAtual = indiceEtapaAtual(os.statusAtual);
+  const idxAtual = indiceEtapaAtual(os.etapaAtual);
   const equipamentoCompleto = [os.marca, os.modelo, os.equipamento]
     .filter(Boolean)
     .join("");
@@ -357,8 +372,8 @@ export function PaginaRastreio({ os }: { os: (OsPublica & { nomeDaLoja?: string 
               </h1>
             </div>
 
-            {/* Badge do status atual */}
-            <StatusBadge status={os.statusAtual} />
+            {/* Badge da etapa atual */}
+            <EtapaBadge etapa={os.etapaAtual} situacao={os.situacaoAtual} />
           </div>
 
           {/* Detalhes públicos da OS — sem dados sensíveis */}
@@ -401,11 +416,16 @@ export function PaginaRastreio({ os }: { os: (OsPublica & { nomeDaLoja?: string 
                     ? "atual"
                     : "pendente";
 
+              const descricao =
+                idx === idxAtual
+                  ? descricaoDaEtapaAtual(os.etapaAtual, os.situacaoAtual, etapa.descricao)
+                  : etapa.descricao;
+
               return (
                 <EtapaTimeline
-                  key={etapa.status}
+                  key={etapa.etapa}
                   rotulo={etapa.rotulo}
-                  descricao={etapa.descricao}
+                  descricao={descricao}
                   Icone={etapa.Icone}
                   estado={estado}
                   ehUltima={idx === ETAPAS_TIMELINE.length - 1}
@@ -427,30 +447,22 @@ export function PaginaRastreio({ os }: { os: (OsPublica & { nomeDaLoja?: string 
   );
 }
 
-// ── Badge de status ────────────────────────────────────────────────────────────
+// ── Badge de etapa ─────────────────────────────────────────────────────────────
 
 /**
- * Exibe o status atual da OS como um badge colorido e legível.
- * Separa a camada de apresentação da lógica de mapeamento.
+ * Exibe a etapa atual da OS como um badge colorido e legível, no mesmo esquema
+ * de cor por etapa que o operador vê no quadro (CLASSES_POR_ETAPA). Quando há
+ * uma situação (aguardando aprovação / peça), ela entra como complemento.
  */
-function StatusBadge({ status }: { status: string }) {
-  const mapa: Record<string, { rotulo: string; classes: string }> = Object.fromEntries(
-    Object.keys(ROTULOS_STATUS_OS).map((valor) => [
-      valor,
-      {
-        rotulo: ROTULOS_STATUS_OS[valor as StatusOS],
-        classes: classesDoStatusOS(valor as StatusOS).chip,
-      },
-    ])
-  );
-
-  const config = mapa[status] ?? { rotulo: status, classes: "bg-kx-superficie text-kx-texto-2" };
+function EtapaBadge({ etapa, situacao }: { etapa: EtapaOS; situacao: SituacaoOS | null }) {
+  const rotulo = situacao ? ROTULOS_SITUACAO_OS[situacao] : ROTULOS_ETAPA_OS[etapa];
+  const classes = CLASSES_POR_ETAPA[etapa].chip;
 
   return (
     <span
-      className={`inline-flex items-center border px-3 py-1.5 rounded-kx-pilula text-xs font-semibold tracking-wide whitespace-nowrap ${config.classes}`}
+      className={`inline-flex items-center border px-3 py-1.5 rounded-kx-pilula text-xs font-semibold tracking-wide whitespace-nowrap ${classes}`}
     >
-      {config.rotulo}
+      {rotulo}
     </span>
   );
 }
